@@ -450,37 +450,78 @@ function copyAllPrompts() {
   if (selectedTestIndex < 0) return;
   const tc = testCases[selectedTestIndex];
 
-  // Build a complete executable prompt using test-executor.js
+  // Build a complete executable prompt using page.request API (CORS-safe)
   const fullPrompt = `Execute test ${
     tc.id
-  } using test-executor and MCP Playwright browser actions.
+  } using test-executor API and MCP Playwright browser actions.
 
-**CRITICAL:** Use \`mcp_pw-mcp-testin_browser_run_code\` to execute test-executor updates:
+**CRITICAL:** Use \`page.request.post()\` for test-executor API (NOT TestExecutor helper - CORS issue!):
 
 \`\`\`javascript
 // Step-by-step execution pattern:
+
+// Navigate to test URL first (replace with actual test URL)
+await mcp_pw-mcp-testin_browser_navigate({ url: "https://example.com" });
+
+// Start test and begin first step
+await mcp_pw-mcp-testin_browser_run_code({
+  code: \`
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'start', testId: '${tc.id}' }
+    });
+    
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'beginStep', testId: '${
+        tc.id
+      }', stepNum: 1, description: '${tc.steps[0]?.action || "Step 1"}' }
+    });
+  \`
+});
+
 ${tc.steps
   .map(
     (step, idx) => `
 // Step ${idx + 1}: ${step.action}
-// 1. Update test-executor via browser_run_code:
-//    const { startTest } = require('./test-executor.js');
-//    const test = startTest('${tc.id}');
-//    test.beginStep(${idx + 1}, '${step.action}');
-//
-// 2. Execute MCP browser actions:
-//    ${tc.prompts[idx] || step.detail}
-//    For loops: Use browser_run_code with Playwright code
-//
-// 3. Complete step via browser_run_code:
-//    test.completeStep('${step.action} completed');
-`
+// Execute MCP action: ${tc.prompts[idx] || step.detail}
+// (Use MCP browser actions: navigate, click, type, snapshot, run_code, etc.)
+
+// Complete step ${idx + 1}${idx < tc.steps.length - 1 ? " and begin next" : ""}
+await mcp_pw-mcp-testin_browser_run_code({
+  code: \`
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'completeStep', testId: '${tc.id}', stepNum: ${
+      idx + 1
+    }, notes: '${step.action} completed' }
+    });
+    ${
+      idx < tc.steps.length - 1
+        ? `
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'beginStep', testId: '${tc.id}', stepNum: ${
+            idx + 2
+          }, description: '${tc.steps[idx + 1]?.action || "Next step"}' }
+    });`
+        : ""
+    }
+  \`
+});`
   )
   .join("\n")}
+
 // Final: Mark test as passed
-// const { startTest } = require('./test-executor.js');
-// const test = startTest('${tc.id}');
-// test.pass('${tc.title} completed', { metrics });
+await mcp_pw-mcp-testin_browser_run_code({
+  code: \`
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { 
+        action: 'pass', 
+        testId: '${tc.id}', 
+        stepNum: ${tc.steps.length}, 
+        summary: '${tc.title} completed', 
+        data: { /* add metrics here */ } 
+      }
+    });
+  \`
+});
 \`\`\`
 
 **Test Details:**
@@ -493,17 +534,17 @@ ${tc.steps
 ${tc.passCriteria.map((c) => `✓ ${c}`).join("\n")}
 
 **Critical Instructions:**
-1. **NEVER use run_in_terminal** - All test-executor calls via \`browser_run_code\`
-2. **For loops:** Use \`mcp_pw-mcp-testin_browser_run_code\` with Playwright code
-3. **Pattern:** browser_run_code (beginStep) → MCP actions → browser_run_code (completeStep)
-4. **Use ONLY MCP browser actions:** navigate, click, snapshot, type, run_code, etc.
-5. **Screenshots:** Save to .playwright-mcp/ directory only
-6. **Sequential:** Complete each step fully before moving to next
+1. **NEVER use run_in_terminal** - No terminal commands allowed!
+2. **Use page.request.post() for API calls** - NOT TestExecutor helper (CORS issue!)
+3. **For loops:** Use \`mcp_pw-mcp-testin_browser_run_code\` with Playwright code
+4. **Pattern:** API beginStep → MCP actions → API completeStep
+5. **Use ONLY MCP browser actions:** navigate, click, snapshot, type, run_code, etc.
+6. **Screenshots:** Save to .playwright-mcp/ directory only
+7. **Sequential:** Complete each step fully before moving to next
 
-**Example for repetitive actions:**
+**Example for repetitive actions (Tab loop):**
 \`\`\`javascript
-// Use browser_run_code for Tab loop:
-mcp_pw-mcp-testin_browser_run_code({
+await mcp_pw-mcp-testin_browser_run_code({
   code: \`
     let tabCount = 0;
     while (tabCount < 100) {
@@ -513,8 +554,9 @@ mcp_pw-mcp-testin_browser_run_code({
       const focused = await page.evaluate(() => 
         document.activeElement?.placeholder
       );
-      if (focused === 'Search...') break;
+      if (focused?.includes('Search')) break;
     }
+    console.log('Total tabs:', tabCount);
   \`
 });
 \`\`\`

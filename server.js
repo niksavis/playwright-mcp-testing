@@ -91,6 +91,85 @@ function handleRequest(req, res) {
     return;
   }
 
+  // Handle CORS preflight for test executor API
+  if (req.method === "OPTIONS" && urlPath === "/api/test-executor") {
+    res.writeHead(200, {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+    });
+    res.end();
+    return;
+  }
+
+  // Handle POST request for test execution API
+  if (req.method === "POST" && urlPath === "/api/test-executor") {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk.toString();
+    });
+    req.on("end", () => {
+      try {
+        const { action, testId, stepNum, description, notes, summary, data } =
+          JSON.parse(body);
+        const { startTest } = require("./test-executor.js");
+
+        let result = { success: true };
+
+        switch (action) {
+          case "start":
+            const test = startTest(testId);
+            result.testId = testId;
+            result.totalSteps = test.totalSteps;
+            break;
+
+          case "beginStep":
+            startTest(testId).currentStep = stepNum - 1;
+            startTest(testId).beginStep(stepNum, description);
+            result.step = stepNum;
+            break;
+
+          case "completeStep":
+            const t1 = startTest(testId);
+            t1.currentStep = stepNum;
+            t1.completeStep(notes);
+            result.step = stepNum;
+            break;
+
+          case "pass":
+            const t2 = startTest(testId);
+            t2.currentStep = stepNum;
+            t2.pass(summary, data || {});
+            result.status = "passed";
+            break;
+
+          case "fail":
+            const t3 = startTest(testId);
+            t3.currentStep = stepNum;
+            t3.fail(summary, data || {});
+            result.status = "failed";
+            break;
+
+          default:
+            throw new Error(`Unknown action: ${action}`);
+        }
+
+        res.writeHead(200, {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+        });
+        res.end(JSON.stringify(result));
+      } catch (err) {
+        res.writeHead(500, {
+          "Content-Type": "application/json",
+          "Access-Control-Allow-Origin": "*",
+        });
+        res.end(JSON.stringify({ success: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
   // Only allow GET requests for static files
   if (req.method !== "GET") {
     res.writeHead(405, { "Content-Type": "text/plain" });

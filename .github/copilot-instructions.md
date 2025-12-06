@@ -3,39 +3,176 @@
 ## CRITICAL RULES
 
 1. **NEVER use `run_in_terminal` or `node -e` for ANYTHING** - No terminal commands allowed!
-2. **Use `mcp_pw-mcp-testin_browser_run_code` for loops** (Tab presses, waits, etc.)
-3. **Use MCP Playwright browser actions ONLY** (navigate, click, snapshot, run_code, etc.)
-4. **Complete each step sequentially** (beginStep → MCP actions → completeStep)
-5. **Save all screenshots to `.playwright-mcp/` directory only**
+2. **Use `page.request.post()` for test-executor API** (NOT browser fetch/TestExecutor - CORS issue!)
+3. **Use `mcp_pw-mcp-testin_browser_run_code` for loops** (Tab presses, waits, etc.)
+4. **Use MCP Playwright browser actions ONLY** (navigate, click, snapshot, run_code, etc.)
+5. **Complete each step sequentially** (API beginStep → MCP actions → API completeStep)
+6. **Save all screenshots to `.playwright-mcp/` directory only**
 
 ## Test Execution Pattern
 
-**IMPORTANT:** You must execute test-executor calls via `mcp_pw-mcp-testin_browser_run_code` with the complete test flow:
+**CRITICAL:** Browser-side fetch to localhost APIs fails due to CORS when testing external websites (e.g., https://example.com cannot fetch http://localhost:3000).
+
+**SOLUTION:** Use Playwright's `page.request` API which bypasses CORS restrictions:
 
 ```javascript
-// Use MCP browser_run_code to execute the entire test:
-const { startTest } = require("./test-executor.js");
-const test = startTest("TC-001");
+// Step 1: Navigate first (page must be loaded before API calls)
+(await mcp_pw) - mcp - testin_browser_navigate({ url: "https://example.com" });
 
-test.beginStep(1, "Navigate to website");
-// Now use MCP navigate action
-test.completeStep("Navigated successfully");
+// Step 2: Start test using Playwright's request API (NOT page.evaluate)
+(await mcp_pw) -
+  mcp -
+  testin_browser_run_code({
+    code: `
+    // ✅ CORRECT: Use page.request.post (bypasses CORS)
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'start', testId: 'TC-001' }
+    });
+    
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'beginStep', testId: 'TC-001', stepNum: 1, description: 'Navigate' }
+    });
+  `,
+  });
 
-test.beginStep(2, "Press Tab multiple times");
-// Use browser_run_code for loops:
-// await page.keyboard.press('Tab'); in a loop
-test.completeStep("Completed 85 Tab presses");
+// Step 3: Complete step 1
+(await mcp_pw) -
+  mcp -
+  testin_browser_run_code({
+    code: `
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'completeStep', testId: 'TC-001', stepNum: 1, notes: 'Navigation completed' }
+    });
+    
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'beginStep', testId: 'TC-001', stepNum: 2, description: 'Press Tab' }
+    });
+  `,
+  });
 
-test.pass("Test completed", { tabCount: 85 });
+// Step 4: Execute Tab loop with Playwright
+(await mcp_pw) -
+  mcp -
+  testin_browser_run_code({
+    code: `
+    let tabCount = 0;
+    while (tabCount < 100) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(200);
+      tabCount++;
+      const focused = await page.evaluate(() => 
+        document.activeElement?.placeholder
+      );
+      if (focused?.includes('Suche')) break;
+    }
+    console.log('Tab count:', tabCount);
+  `,
+  });
+
+// Step 5: Complete step and mark test passed
+(await mcp_pw) -
+  mcp -
+  testin_browser_run_code({
+    code: `
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { action: 'completeStep', testId: 'TC-001', stepNum: 2, notes: 'Pressed Tab 85 times' }
+    });
+    
+    // Continue for remaining steps...
+    
+    await page.request.post('http://localhost:3000/api/test-executor', {
+      data: { 
+        action: 'pass', 
+        testId: 'TC-001', 
+        stepNum: 4, 
+        summary: 'Test completed', 
+        data: { tabCount: 85 } 
+      }
+    });
+  `,
+  });
 ```
 
 ## Test Executor API
 
-- `startTest(testId)` - Initialize test, auto-loads steps from JSON
-- `test.beginStep(N, "description")` - Mark step N as starting
-- `test.completeStep("notes")` - Mark current step as complete
-- `test.pass("summary", {data})` - Mark test passed (currentStep must equal total steps)
-- `test.fail("reason", {data})` - Mark test failed
+**IMPORTANT:** Due to CORS restrictions when testing external websites, the browser-based `TestExecutor` helper cannot be used directly. Instead, use Playwright's `page.request` API.
+
+### API Endpoint: `http://localhost:3000/api/test-executor`
+
+**Method:** POST with JSON body containing `{ action, ...params }`
+
+### Available Actions:
+
+```javascript
+// Start test (loads steps from test-cases.json)
+await page.request.post("http://localhost:3000/api/test-executor", {
+  data: { action: "start", testId: "TC-001" },
+});
+
+// Begin step
+await page.request.post("http://localhost:3000/api/test-executor", {
+  data: {
+    action: "beginStep",
+    testId: "TC-001",
+    stepNum: 1,
+    description: "Navigate",
+  },
+});
+
+// Complete step
+await page.request.post("http://localhost:3000/api/test-executor", {
+  data: {
+    action: "completeStep",
+    testId: "TC-001",
+    stepNum: 1,
+    notes: "Success",
+  },
+});
+
+// Mark test passed
+await page.request.post("http://localhost:3000/api/test-executor", {
+  data: {
+    action: "pass",
+    testId: "TC-001",
+    stepNum: 4,
+    summary: "Test completed",
+    data: {},
+  },
+});
+
+// Mark test failed
+await page.request.post("http://localhost:3000/api/test-executor", {
+  data: {
+    action: "fail",
+    testId: "TC-001",
+    stepNum: 2,
+    summary: "Failed",
+    data: {},
+  },
+});
+```
+
+### Why Use page.request Instead of Browser Fetch?
+
+❌ **DOES NOT WORK** (CORS error when page is on external domain):
+
+```javascript
+await page.evaluate(async () => {
+  // Browser context cannot fetch localhost from external sites
+  await fetch("http://localhost:3000/api/test-executor", {
+    method: "POST",
+    body: JSON.stringify({ action: "start", testId: "TC-001" }),
+  }); // ❌ Fails with CORS error
+});
+```
+
+✅ **WORKS** (Playwright request bypasses CORS):
+
+```javascript
+await page.request.post("http://localhost:3000/api/test-executor", {
+  data: { action: "start", testId: "TC-001" },
+});
+```
 
 ## Step Tracking
 
@@ -61,17 +198,16 @@ For repetitive actions like pressing Tab 85 times:
   testin_browser_run_code({
     code: `
     let count = 0;
-    while (count < 85) {
+    while (count < 100) {
       await page.keyboard.press('Tab');
       await page.waitForTimeout(200);
       count++;
-      // Check if target element is focused
       const focused = await page.evaluate(() => 
         document.activeElement?.getAttribute('placeholder')
       );
-      if (focused === 'Search...') break;
+      if (focused?.includes('Search')) break;
     }
-    console.log(\`Total: \${count}\`);
+    console.log('Total tabs:', count);
   `,
   });
 ```
@@ -85,12 +221,15 @@ For repetitive actions like pressing Tab 85 times:
 ❌ Individual actions in loops (use `browser_run_code` instead)  
 ❌ Edit JSON files directly  
 ❌ Skip steps or execute out of order  
-❌ Save screenshots outside `.playwright-mcp/`
+❌ Save screenshots outside `.playwright-mcp/`  
+❌ Use browser `fetch()` or `page.evaluate()` to call localhost API - causes CORS errors
 
 ## What TO Do
 
+✅ Use `page.request.post()` for all API calls (bypasses CORS)  
 ✅ Use `browser_run_code` for Playwright loops and complex logic  
 ✅ Use MCP browser actions (navigate, click, snapshot, type, etc.)  
-✅ Update test-executor via `browser_run_code` with require()  
-✅ Complete steps sequentially  
-✅ Let test-executor handle all JSON updates automatically
+✅ Navigate to the test URL BEFORE making API calls  
+✅ Complete steps sequentially (beginStep → MCP actions → completeStep)  
+✅ Let test-executor handle all JSON updates automatically  
+✅ Use `page.evaluate()` only for inspecting page elements, not API calls
