@@ -16,28 +16,28 @@
         { "action": "Navigate", "detail": "Open https://www.drei.at" },
         {
           "action": "Press Tab",
-          "detail": "Count tabs required to reach the Search box"
+          "detail": "Press Tab key repeatedly with 200ms delay, counting each press until focus reaches the search box"
         },
         {
           "action": "Verify Focus",
-          "detail": "Confirm search input receives visible focus"
+          "detail": "Confirm search input has visible focus indicator (outline or highlight)"
         },
         {
           "action": "Record Count",
-          "detail": "Document the exact number of Tab presses"
+          "detail": "Document the exact number of Tab presses required"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at",
-        "Press Tab and count how many times needed to reach the Search box",
-        "What is the final tab count?"
+        "Navigate to https://www.drei.at and wait for page to fully load",
+        "Press the Tab key repeatedly with 200ms delay between each press. Count each tab press and stop when focus reaches the search input field. Report the total count.",
+        "Verify that the search box has a visible focus indicator and the focus is correctly on the search input element"
       ],
       "passCriteria": [
         "Search box is reachable via Tab key only",
         "Focus indicator is visible",
         "Tab order is logical"
       ],
-      "notes": "Expected ~86 tab presses to reach Search (may vary with page updates)"
+      "notes": "Tab count may vary with page updates. Test executes with delay per tab for visual feedback."
     },
     {
       "id": "TC-002",
@@ -56,28 +56,29 @@
         },
         {
           "action": "Identify Banner",
-          "detail": "Locate the cookie consent dialog"
+          "detail": "Locate the cookie consent dialog and describe its contents"
         },
         {
           "action": "Accept Cookies",
-          "detail": "Click the accept/agree button"
+          "detail": "Click the accept/agree button to dismiss the banner"
         },
         {
           "action": "Verify Dismissed",
-          "detail": "Confirm banner is no longer visible"
+          "detail": "Confirm banner is no longer visible on the page"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at",
-        "Find and describe the cookie consent banner",
-        "Click to accept all cookies",
-        "Verify the banner has been dismissed"
+        "Navigate to https://www.drei.at in a fresh browser session and wait for the page to load completely",
+        "Identify and describe the cookie consent banner - what text does it contain and what buttons are available?",
+        "Click the button to accept all cookies (look for 'Akzeptieren', 'Accept', 'Alle akzeptieren' or similar)",
+        "Verify the cookie consent banner has been dismissed and is no longer visible on the page"
       ],
       "passCriteria": [
         "Banner is detected automatically",
         "Accept action completes successfully",
         "Banner does not reappear on same session"
-      ]
+      ],
+      "notes": "Cookie banner text and buttons may be in German. Common accept buttons: 'Akzeptieren', 'Alle akzeptieren', 'Accept all'."
     },
     {
       "id": "TC-003",
@@ -88,26 +89,30 @@
       "prerequisites": ["Page fully loaded", "Cookie consent handled"],
       "steps": [
         { "action": "Navigate", "detail": "Open https://www.drei.at" },
-        { "action": "Open Search", "detail": "Activate the search interface" },
+        {
+          "action": "Open Search",
+          "detail": "Click on search icon to activate the search interface"
+        },
         {
           "action": "Enter Query",
-          "detail": "Type 'tarife' (German for rates/plans)"
+          "detail": "Type 'tarife' and observe results appearing"
         },
         {
           "action": "Measure Response",
-          "detail": "Record time until results appear"
+          "detail": "Record approximate time from typing to results display"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at",
-        "Click on the search icon or field",
-        "Type 'tarife' and measure how long until results appear"
+        "Navigate to https://www.drei.at and handle any cookie consent banner by accepting cookies",
+        "Find and click the search icon (magnifying glass) to open the search interface",
+        "Type 'tarife' in the search field and observe how quickly search results or suggestions appear. Report the approximate response time and describe the results shown."
       ],
       "passCriteria": [
         "Search results appear within 3 seconds",
         "Results are relevant to query",
         "No errors during search"
-      ]
+      ],
+      "notes": "'Tarife' means 'rates/plans' in German. Search may show autocomplete suggestions or full results page."
     },
     {
       "id": "TC-004",
@@ -120,27 +125,34 @@
         "User can reach product pages"
       ],
       "steps": [
-        { "action": "Navigate", "detail": "Go to mobile plans section" },
-        { "action": "Select Plan", "detail": "Choose a mobile phone plan" },
+        {
+          "action": "Navigate",
+          "detail": "Go to mobile plans section via main navigation"
+        },
+        {
+          "action": "Select Plan",
+          "detail": "Choose any available mobile phone plan"
+        },
         {
           "action": "Configure Options",
-          "detail": "Select data amount, contract length"
+          "detail": "Explore available configuration options (data, contract length, etc.)"
         },
         {
           "action": "Validate Form",
-          "detail": "Check for proper validation feedback"
+          "detail": "Verify form responds to selections and shows updated information"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at",
-        "Find and go to mobile phone plans (Handytarife)",
-        "Select any plan and describe the configuration options available"
+        "Navigate to https://www.drei.at and handle any cookie consent. Then find and click on the mobile plans section (look for 'Tarife', 'Handytarife', or 'Mobilfunk' in the navigation)",
+        "Browse the available mobile phone plans and select one to view its details",
+        "On the plan configuration page, describe what options are available (data amounts, contract lengths, add-ons) and try selecting different options to verify the form is interactive"
       ],
       "passCriteria": [
         "Plan selection is possible",
         "Configuration options are interactive",
         "Selections persist during configuration"
-      ]
+      ],
+      "notes": "Navigation labels are in German. 'Tarife' = rates/plans, 'Handytarife' = mobile plans, 'Vertrag' = contract."
     },
     {
       "id": "TC-005",
@@ -156,28 +168,35 @@
         { "action": "Navigate", "detail": "Open https://www.drei.at" },
         {
           "action": "Find Products",
-          "detail": "Navigate to devices/phones section"
+          "detail": "Navigate to devices/phones section via menu"
         },
-        { "action": "Select Product", "detail": "Choose any available phone" },
-        { "action": "Add to Cart", "detail": "Add product to shopping cart" },
+        {
+          "action": "Select Product",
+          "detail": "Choose any available smartphone"
+        },
+        {
+          "action": "Add to Cart",
+          "detail": "Click add to cart button on product page"
+        },
         {
           "action": "View Cart",
-          "detail": "Open cart and verify item is listed"
+          "detail": "Open cart and verify the item appears with correct details"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at",
-        "Go to the phones/devices section",
-        "Select any smartphone",
-        "Add it to the cart",
-        "Open the cart and verify the item appears"
+        "Navigate to https://www.drei.at and handle any cookie consent banner",
+        "Find and navigate to the phones/devices section (look for 'Smartphones', 'Handys', 'Geräte' in the navigation)",
+        "Browse the available smartphones and select one to view its product details page",
+        "On the product page, find and click the 'Add to Cart' button (may be labeled 'In den Warenkorb', 'Kaufen', or similar)",
+        "Open the shopping cart (look for cart icon, 'Warenkorb') and verify the selected phone appears with its name and price"
       ],
       "passCriteria": [
         "Product can be selected",
         "Add to cart succeeds",
         "Cart shows correct item",
         "Price is displayed"
-      ]
+      ],
+      "notes": "German labels: 'Warenkorb' = shopping cart, 'In den Warenkorb' = add to cart, 'Kaufen' = buy, 'Smartphones/Handys' = phones."
     }
   ]
 }

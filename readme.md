@@ -6,9 +6,10 @@ A professional testing framework for AI-driven browser automation using Playwrig
 
 This project provides:
 
-- **Interactive Dashboard** — Real-time test execution tracking
+- **Interactive Dashboard** — Real-time test execution tracking with live updates
 - **Presentation Slides** — MCP architecture and Playwright integration
 - **Extensible Test Cases** — Ready for your own testing scenarios
+- **Agent Instructions** — Pre-configured rules for Copilot to execute tests
 
 The included test cases use [drei.at](https://www.drei.at) as an example website. Replace the URL with any site you want to test.
 
@@ -20,18 +21,11 @@ Open this folder in VS Code.
 
 ### 2. Start the Dashboard
 
-#### Option A: Live Server (recommended)
-
-1. Install the "Live Server" extension
-2. Right-click `dashboard.html` → "Open with Live Server"
-
-#### Option B: Node.js server
-
 ```bash
 npm start
 ```
 
-Open [http://localhost:3000/dashboard.html](http://localhost:3000/dashboard.html) in your browser.
+Opens at [http://localhost:3000](http://localhost:3000) (dashboard is the default page).
 
 > **Note**: No `npm install` needed — the server uses only Node.js built-in modules.
 
@@ -51,33 +45,40 @@ Now you can control the browser with natural language!
 
 ```text
 playwright-testing/
-├── dashboard.html          # Main testing interface
-├── presentation.html       # MCP introduction slides
-├── test-cases.json         # Test case data (edit this!)
-├── server.js               # Static file server
-├── package.json            # Project configuration
-├── readme.md               # This file
-├── license                 # MIT License
+├── dashboard.html              # Main testing interface
+├── presentation.html           # MCP introduction slides
+├── test-cases.json             # Test definitions (READ ONLY during tests)
+├── test-results.json           # Execution results (updated during tests)
+├── server.js                   # Static file server
+├── package.json                # Project configuration
+├── readme.md                   # This file
+├── license                     # MIT License
+├── .github/
+│   └── copilot-instructions.md # Agent execution rules
 └── .vscode/
-    ├── mcp.json            # MCP server configuration
-    └── focus-highlight.js  # Visual focus indicator script
+    ├── mcp.json                # MCP server configuration
+    ├── focus-highlight.js      # Visual focus indicator script
+    └── playwright-mcp.instructions.md  # Quick reference for agents
 ```
 
-## Files
+## File Separation
 
-| File                | Purpose                                  |
-| ------------------- | ---------------------------------------- |
-| `dashboard.html`    | Real-time test execution dashboard       |
-| `test-cases.json`   | Test case data — add your tests here     |
-| `presentation.html` | 7-slide MCP introduction for teams/demos |
+| File                | Purpose                                          | Access         |
+| ------------------- | ------------------------------------------------ | -------------- |
+| `test-cases.json`   | Test definitions (steps, prompts, pass criteria) | **READ ONLY**  |
+| `test-results.json` | Execution results (status, notes, metrics)       | **READ/WRITE** |
+
+**Important**: Agents should NEVER modify `test-cases.json`. All execution data goes to `test-results.json`.
 
 ## Dashboard Features
 
 - **Test Selection** — Click or keyboard (1-5) to select tests
-- **Step Tracking** — Navigate through test steps
+- **Step Tracking** — Navigate through test steps with real-time updates
 - **Status Management** — Pass, Fail, or Reset tests
 - **Activity Log** — Real-time action logging
 - **Persistence** — Save/Load results to localStorage
+- **File Polling** — Auto-updates from `test-results.json` every 2 seconds
+- **Execution Results** — Shows metrics from test runs (tab count, response time, etc.)
 
 ### Keyboard Shortcuts
 
@@ -185,7 +186,27 @@ The dashboard supports real-time updates via:
 
 ### Copy All Prompts
 
-Click **"📋 Copy All Prompts for Agent Chat"** to copy a complete test script formatted for GitHub Copilot Agent mode. Paste directly into the chat.
+Click **"📋 Copy All Prompts for Agent Chat"** to copy a complete test script formatted for GitHub Copilot Agent mode. The generated prompt includes:
+
+- Test objective and steps
+- Instructions to update `test-results.json`
+- JSON template for result updates
+- Pass/fail criteria
+
+Paste directly into Copilot Chat to execute the test.
+
+## Agent Instructions
+
+The project includes instruction files that tell Copilot how to execute tests:
+
+- `.github/copilot-instructions.md` — Comprehensive rules and examples
+- `.vscode/playwright-mcp.instructions.md` — Quick reference
+
+These ensure the agent:
+
+1. Never modifies `test-cases.json`
+2. Updates `test-results.json` with status and metrics
+3. Updates `currentStep` during execution for real-time dashboard updates
 
 ## Prerequisites
 

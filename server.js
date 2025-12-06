@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 3000;
-const PRESENTATION_DIR = path.join(__dirname, "presentation");
+const PRESENTATION_DIR = __dirname; // Serve from root directory
 
 // MIME types for common file extensions
 const MIME_TYPES = {
@@ -76,9 +76,9 @@ function handleRequest(req, res) {
   // Decode URL-encoded characters
   urlPath = decodeURIComponent(urlPath);
 
-  // Default to index.html for root path
+  // Default to dashboard.html for root path
   if (urlPath === "/" || urlPath === "") {
-    urlPath = "/index.html";
+    urlPath = "/dashboard.html";
   }
 
   // Security: prevent directory traversal attacks
@@ -117,10 +117,13 @@ server.listen(PORT, () => {
   console.log("");
   console.log("╔════════════════════════════════════════════════════════════╗");
   console.log("║                                                            ║");
-  console.log("║   🎭 Playwright MCP Presentation Server                    ║");
+  console.log("║   🎭 Playwright MCP Test Dashboard                         ║");
   console.log("║                                                            ║");
   console.log(
-    `║   Server running at: http://localhost:${PORT}                 ║`
+    `║   Dashboard:    http://localhost:${PORT}/                     ║`
+  );
+  console.log(
+    `║   Presentation: http://localhost:${PORT}/presentation.html    ║`
   );
   console.log("║                                                            ║");
   console.log("║   Press Ctrl+C to stop the server                          ║");

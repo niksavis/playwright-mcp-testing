@@ -21,11 +21,43 @@
       --border: #334155;
     }
 
+    /* Custom Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--bg-hover);
+      border-radius: 4px;
+      border: 2px solid var(--bg-dark);
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--primary);
+    }
+
+    ::-webkit-scrollbar-corner {
+      background: var(--bg-dark);
+    }
+
+    /* Firefox scrollbar */
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--bg-hover) var(--bg-dark);
+    }
+
     html, body {
       height: 100%;
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg-dark);
       color: var(--text);
+      overflow: hidden;
     }
 
     .dashboard {
@@ -34,6 +66,7 @@
       grid-template-rows: auto 1fr auto;
       height: 100vh;
       gap: 0;
+      overflow: hidden;
     }
 
     /* Header */
@@ -123,9 +156,10 @@
     .sidebar {
       background: var(--bg-card);
       border-right: 1px solid var(--border);
-      overflow-y: auto;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
+      min-height: 0;
     }
 
     .sidebar-header {
@@ -139,11 +173,13 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .test-list {
       flex: 1;
       overflow-y: auto;
+      min-height: 0;
     }
 
     .test-item {
@@ -193,21 +229,33 @@
       flex-direction: column;
       overflow: hidden;
       background: var(--bg-dark);
+      min-height: 0;
+    }
+
+    #mainContent {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
     }
 
     .main-header {
       padding: 20px 24px;
       border-bottom: 1px solid var(--border);
       background: var(--bg-card);
+      flex-shrink: 0;
     }
 
     .main-header h2 { font-size: 20px; margin-bottom: 6px; }
     .main-header p { color: var(--text-muted); font-size: 14px; }
 
     .test-details {
-      flex: 1;
+      flex: 1 1 0;
       padding: 24px;
       overflow-y: auto;
+      overflow-x: hidden;
+      min-height: 0;
     }
 
     .section { margin-bottom: 28px; }
@@ -301,6 +349,7 @@
       display: flex;
       justify-content: center;
       gap: 16px;
+      flex-shrink: 0;
     }
 
     /* Right Panel: Activity Log */
@@ -309,6 +358,8 @@
       border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
     }
 
     .log-list {
@@ -318,6 +369,7 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      min-height: 0;
     }
 
     .log-entry {
@@ -440,6 +492,7 @@
       <div class="header-actions">
         <button class="btn btn-secondary btn-sm" onclick="saveResults()" title="Save to localStorage">💾 Save</button>
         <button class="btn btn-secondary btn-sm" onclick="loadResults()" title="Load from localStorage">📂 Load</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadFileResults()" title="Load from test-results.json">📥 Load File</button>
         <button class="btn btn-danger btn-sm" onclick="resetAll()">↺ Reset All</button>
         <a href="presentation.html" class="btn btn-secondary btn-sm">📊 Presentation</a>
       </div>
@@ -577,7 +630,7 @@
              onclick="selectTest(${i})" data-index="${i}">
           <div class="test-number">${i + 1}</div>
           <div class="test-info">
-            <div class="test-id">${tc.id}</div>
+            <div class="test-id">${tc.id} <span style="font-size: 11px; padding: 2px 6px; border-radius: 4px; background: ${tc.priority === 'High' ? 'var(--error)' : tc.priority === 'Medium' ? 'var(--warning)' : 'var(--bg-hover)'}; color: white; margin-left: 6px;">${tc.priority}</span></div>
             <div class="test-title">${tc.title}</div>
             <div class="test-category">${tc.category}</div>
           </div>
@@ -614,7 +667,7 @@
       mainContentEl.innerHTML = `
         <div class="main-header">
           <h2>${tc.id}: ${tc.title}</h2>
-          <p>Category: ${tc.category} | Status: <strong style="color: var(--${result.status === 'passed' ? 'success' : result.status === 'failed' ? 'error' : 'text-muted'})">${result.status.toUpperCase()}</strong></p>
+          <p>Category: ${tc.category} | Priority: <strong style="color: ${tc.priority === 'High' ? 'var(--error)' : tc.priority === 'Medium' ? 'var(--warning)' : 'var(--text-muted)'}">${tc.priority}</strong> | Status: <strong style="color: var(--${result.status === 'passed' ? 'success' : result.status === 'failed' ? 'error' : 'text-muted'})">${result.status.toUpperCase()}</strong></p>
         </div>
         <div class="test-details">
           <div class="section">
@@ -649,6 +702,49 @@
               Paste directly into GitHub Copilot Chat (Agent Mode)
             </p>
           </div>
+          
+          <div class="section">
+            <div class="section-title">✅ Pass Criteria</div>
+            <div class="objective-box">
+              <ul style="margin: 0; padding-left: 20px;">
+                ${tc.passCriteria.map(c => `<li style="margin-bottom: 8px;">${c}</li>`).join('')}
+              </ul>
+            </div>
+          </div>
+          
+          ${tc.prerequisites && tc.prerequisites.length > 0 ? `
+          <div class="section">
+            <div class="section-title">📌 Prerequisites</div>
+            <div class="objective-box" style="background: rgba(99, 102, 241, 0.1);">
+              <ul style="margin: 0; padding-left: 20px;">
+                ${tc.prerequisites.map(p => `<li style="margin-bottom: 6px;">${p}</li>`).join('')}
+              </ul>
+            </div>
+          </div>` : ''}
+          
+          ${tc.notes ? `
+          <div class="section">
+            <div class="section-title">📝 Notes</div>
+            <div class="objective-box" style="font-size: 14px; color: var(--text-muted);">
+              ${tc.notes}
+            </div>
+          </div>` : ''}
+          
+          ${result.executionData || result.notes ? `
+          <div class="section">
+            <div class="section-title">🧪 Execution Results</div>
+            <div class="objective-box" style="background: rgba(16, 185, 129, 0.1); border-color: var(--success);">
+              ${result.notes ? `<div style="margin-bottom: 12px;">${result.notes}</div>` : ''}
+              ${result.executionData ? `
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 8px;">
+                  ${result.executionData.tabCount ? `<div><strong>Tab Count:</strong> ${result.executionData.tabCount}</div>` : ''}
+                  ${result.executionData.tabDelayMs ? `<div><strong>Tab Delay:</strong> ${result.executionData.tabDelayMs}ms</div>` : ''}
+                  ${result.executionData.responseTime ? `<div><strong>Response Time:</strong> ${result.executionData.responseTime}ms</div>` : ''}
+                  ${result.executionData.executedAt ? `<div><strong>Executed:</strong> ${new Date(result.executionData.executedAt).toLocaleString()}</div>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          </div>` : ''}
         </div>
         <div class="action-bar">
           <button class="btn btn-secondary" onclick="prevStep()">← Prev Step</button>
@@ -759,20 +855,43 @@
       if (selectedTestIndex < 0) return;
       const tc = testCases[selectedTestIndex];
       
-      // Build a comprehensive prompt for the agent
+      // Build a comprehensive prompt for the agent with MCP instructions
       const fullPrompt = `## Test Case: ${tc.id} - ${tc.title}
 
 **Objective:** ${tc.objective}
 
-**Instructions:** Execute the following test steps using Playwright MCP. After completing all steps, report whether the test passed or failed based on the pass criteria.
+**IMPORTANT: Update test-results.json during execution!**
+Before starting, update \`test-results.json\` with status "running" and currentStep 0.
+Update currentStep as you progress through each step.
+After completion, set status to "passed" or "failed" with notes and executionData.
 
-**Steps to execute:**
+**Steps to execute using Playwright MCP:**
+${tc.steps.map((s, i) => `${i + 1}. **${s.action}**: ${s.detail}`).join('\n')}
+
+**Prompts for each step:**
 ${tc.prompts.map((p, i) => `${i + 1}. ${p}`).join('\n')}
 
 **Pass Criteria:**
 ${tc.passCriteria.map(c => `- ${c}`).join('\n')}
 
-After completing the test, please indicate:
+**After each step, update test-results.json:**
+\`\`\`json
+{
+  "lastUpdated": "${new Date().toISOString()}",
+  "results": [{
+    "testId": "${tc.id}",
+    "status": "running",
+    "currentStep": 0,
+    "notes": "Step description...",
+    "executionData": {}
+  }]
+}
+\`\`\`
+
+**After test completion:**
+- Set status to "passed" or "failed"
+- Add notes with observations
+- Include relevant executionData metrics
 - ✅ PASS if all criteria are met
 - ❌ FAIL if any criteria are not met (explain what failed)`;
 
@@ -857,6 +976,77 @@ After completing the test, please indicate:
         addLog('No saved results in localStorage', 'info');
       }
     }
+
+    // Load results from test-results.json file (for Playwright MCP integration)
+    let lastFileTimestamp = null;
+    async function loadFileResults() {
+      try {
+        const response = await fetch('test-results.json?t=' + Date.now());
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        
+        if (!data.results || data.results.length === 0) {
+          addLog('No results in test-results.json', 'info');
+          return;
+        }
+        
+        // Check if this is new data
+        if (data.lastUpdated === lastFileTimestamp) {
+          return; // No new data
+        }
+        lastFileTimestamp = data.lastUpdated;
+        
+        // Apply results by test ID
+        let updatedCount = 0;
+        for (const result of data.results) {
+          const index = testCases.findIndex(tc => tc.id === result.testId);
+          if (index >= 0) {
+            const hasChanges = testResults[index].status !== result.status ||
+                               testResults[index].currentStep !== result.currentStep;
+            
+            if (result.status) testResults[index].status = result.status;
+            testResults[index].notes = result.notes || '';
+            testResults[index].executionData = result.executionData || null;
+            
+            // Update current step for real-time step tracking
+            if (typeof result.currentStep === 'number') {
+              testResults[index].currentStep = result.currentStep;
+            }
+            
+            if (hasChanges) {
+              updatedCount++;
+              const stepInfo = typeof result.currentStep === 'number' ? ` [Step ${result.currentStep + 1}]` : '';
+              const tabInfo = result.executionData?.tabCount ? ` (${result.executionData.tabCount} tabs)` : '';
+              addLog(`📥 ${result.testId} → ${result.status?.toUpperCase() || 'UPDATE'}${stepInfo}${tabInfo}`, 
+                result.status === 'passed' ? 'success' : result.status === 'failed' ? 'error' : 'info');
+            }
+          }
+        }
+        
+        if (updatedCount > 0) {
+          updateStats();
+          renderTestList();
+          if (selectedTestIndex >= 0) renderTestDetails();
+          showToast(`Loaded ${updatedCount} result(s) from file`, 'success');
+        }
+      } catch (error) {
+        addLog(`Failed to load test-results.json: ${error.message}`, 'error');
+      }
+    }
+
+    // Auto-poll for file results every 2 seconds
+    let filePollingEnabled = false;
+    function startFilePolling() {
+      if (filePollingEnabled) return;
+      filePollingEnabled = true;
+      addLog('🔄 Auto-polling test-results.json enabled', 'info');
+      setInterval(loadFileResults, 2000);
+    }
+
+    // Start polling on load
+    window.addEventListener('load', () => {
+      startFilePolling();
+    });
 
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {

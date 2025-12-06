@@ -10,9 +10,6 @@ npm-debug.log*
 .env.*
 !.env.example
 
-# VS Code (keep project-specific files)
-.vscode/*
-!.vscode/mcp.json
-!.vscode/focus-highlight.js
-!.vscode/settings.json
-!.vscode/extensions.json
+# Test Results (generated during test runs)
+test-results.json
+.playwright-mcp/
