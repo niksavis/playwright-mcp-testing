@@ -8,8 +8,9 @@ applyTo: "**"
 ## Golden Rules
 
 1. **NEVER modify `public/test-cases.json`** - Read only, contains test definitions
-2. **ALWAYS update `public/test-results.json`** - Write execution results here
-3. **Update every 2 seconds** - Dashboard polls for real-time updates
+2. **ALWAYS use the updater** - `require('./public/js/test-results-updater.js')`
+3. **Never edit JSON directly** - Use updater functions to prevent corruption
+4. **Update every step** - Dashboard polls for real-time updates
 
 ## When Executing Tests
 
@@ -68,25 +69,50 @@ When re-running a test, **preserve other test results**:
 - Use relative path: `.playwright-mcp/screenshot-name.png`
 - Never save screenshots in root or other directories
 
-## File Writing
+## Using the Updater
 
-To update public/test-results.json during execution:
+Load at start of test execution:
 
 ```javascript
-// 1. Read existing results
-const existing = JSON.parse(readFile("public/test-results.json"));
-
-// 2. Find or create result for this test
-const index = existing.results.findIndex((r) => r.testId === testId);
-const newResult = { testId, status, currentStep, notes, executionData };
-
-if (index >= 0) {
-  existing.results[index] = newResult; // Update existing
-} else {
-  existing.results.push(newResult); // Add new
-}
-
-// 3. Write complete file
-existing.lastUpdated = new Date().toISOString();
-writeFile("public/test-results.json", JSON.stringify(existing, null, 2));
+const updater = require("./public/js/test-results-updater.js");
 ```
+
+### Start Test
+
+```javascript
+updater.setTestRunning("TC-001", 0, "Test starting");
+```
+
+### Before Each Step
+
+```javascript
+updater.setTestRunning("TC-001", stepNumber, `Starting Step ${stepNumber}`);
+```
+
+### After Each Step
+
+```javascript
+updater.updateTestResult("TC-001", {
+  currentStep: stepNumber,
+  notes: `Completed Step ${stepNumber}: details`,
+});
+```
+
+### Mark as Passed
+
+```javascript
+updater.setTestPassed("TC-001", totalSteps, "All criteria met", {
+  metric1: value1,
+  metric2: value2,
+});
+```
+
+### Mark as Failed
+
+```javascript
+updater.setTestFailed("TC-001", currentStep, "Failure reason", {
+  error: "details",
+});
+```
+
+**All updater functions return boolean** (true=success, false=error). Updater uses atomic writes and validates all inputs before writing.
