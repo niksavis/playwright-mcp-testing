@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <title>Playwright MCP Test Dashboard</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -106,7 +107,17 @@
     .btn-success:hover { background: #059669; }
     .btn-danger { background: transparent; color: var(--error); border: 1px solid var(--error); }
     .btn-danger:hover { background: var(--error); color: white; }
-    .btn-sm { padding: 6px 12px; font-size: 13px; }
+    .btn-sm { padding: 6px 12px; font-size: 14px; }
+    .btn-lg { padding: 14px 24px; font-size: 17px; font-weight: 600; }
+    .btn-copy-all { 
+      background: linear-gradient(135deg, var(--primary), #8b5cf6); 
+      color: white;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+    }
+    .btn-copy-all:hover { 
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+      transform: translateY(-1px);
+    }
 
     /* Sidebar: Test Cases */
     .sidebar {
@@ -172,9 +183,9 @@
     }
 
     .test-info { flex: 1; min-width: 0; }
-    .test-id { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; font-family: monospace; }
-    .test-title { font-size: 14px; font-weight: 500; line-height: 1.4; }
-    .test-category { font-size: 11px; color: var(--primary); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .test-id { font-size: 13px; color: var(--text-muted); margin-bottom: 4px; font-family: monospace; }
+    .test-title { font-size: 15px; font-weight: 500; line-height: 1.4; }
+    .test-category { font-size: 13px; color: var(--primary); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
 
     /* Main Content */
     .main {
@@ -201,7 +212,7 @@
 
     .section { margin-bottom: 28px; }
     .section-title {
-      font-size: 12px;
+      font-size: 14px;
       color: var(--text-muted);
       text-transform: uppercase;
       letter-spacing: 0.5px;
@@ -241,14 +252,14 @@
     .step.completed { border-color: var(--success); opacity: 0.7; }
 
     .step-number {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background: var(--bg-hover);
+      background: var(--bg-tertiary);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 14px;
       font-weight: 600;
       flex-shrink: 0;
     }
@@ -257,8 +268,8 @@
     .step.completed .step-number { background: var(--success); }
 
     .step-content { flex: 1; }
-    .step-action { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
-    .step-detail { font-size: 13px; color: var(--text-muted); }
+    .step-action { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+    .step-detail { font-size: 14px; color: var(--text-muted); }
 
     .prompts-box {
       background: var(--bg-card);
@@ -270,7 +281,7 @@
     .prompt-item {
       padding: 14px 16px;
       font-family: 'Fira Code', 'Consolas', monospace;
-      font-size: 13px;
+      font-size: 14px;
       border-bottom: 1px solid var(--border);
       cursor: pointer;
       transition: background 0.2s;
@@ -313,7 +324,7 @@
       padding: 10px 12px;
       background: var(--bg-dark);
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 14px;
       border-left: 3px solid transparent;
     }
 
@@ -322,7 +333,7 @@
     .log-entry.error { border-left-color: var(--error); }
     .log-entry.action { border-left-color: var(--warning); }
 
-    .log-time { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; font-family: monospace; }
+    .log-time { font-size: 14px; color: var(--text-muted); margin-bottom: 4px; font-family: monospace; }
     .log-message { line-height: 1.4; }
 
     /* Footer */
@@ -334,7 +345,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--text-muted);
     }
 
@@ -344,7 +355,7 @@
       border-radius: 4px;
       padding: 3px 8px;
       font-family: monospace;
-      font-size: 12px;
+      font-size: 13px;
       margin-right: 4px;
     }
 
@@ -526,7 +537,7 @@
             </svg>
             <h3>Failed to Load Test Cases</h3>
             <p>Could not load test-cases.json. Make sure you're running via a web server (npm start).</p>
-            <p style="margin-top: 12px; font-size: 12px; color: var(--error);">${error.message}</p>
+            <p style="margin-top: 12px; font-size: 14px; color: var(--error);">${error.message}</p>
           </div>
         `;
         return false;
@@ -627,10 +638,16 @@
           </div>
           
           <div class="section">
-            <div class="section-title">💬 Sample Prompts (click to copy)</div>
+            <div class="section-title">💬 Copilot Prompts</div>
             <div class="prompts-box">
               ${tc.prompts.map(p => `<div class="prompt-item" onclick="copyPrompt('${p.replace(/'/g, "\\'")}')">${p}</div>`).join('')}
             </div>
+            <button class="btn btn-copy-all btn-lg" style="width: 100%; margin-top: 16px;" onclick="copyAllPrompts()">
+              📋 Copy All Prompts for Agent Chat
+            </button>
+            <p style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 8px;">
+              Paste directly into GitHub Copilot Chat (Agent Mode)
+            </p>
           </div>
         </div>
         <div class="action-bar">
@@ -738,6 +755,37 @@
       });
     }
 
+    function copyAllPrompts() {
+      if (selectedTestIndex < 0) return;
+      const tc = testCases[selectedTestIndex];
+      
+      // Build a comprehensive prompt for the agent
+      const fullPrompt = `## Test Case: ${tc.id} - ${tc.title}
+
+**Objective:** ${tc.objective}
+
+**Instructions:** Execute the following test steps using Playwright MCP. After completing all steps, report whether the test passed or failed based on the pass criteria.
+
+**Steps to execute:**
+${tc.prompts.map((p, i) => `${i + 1}. ${p}`).join('\n')}
+
+**Pass Criteria:**
+${tc.passCriteria.map(c => `- ${c}`).join('\n')}
+
+After completing the test, please indicate:
+- ✅ PASS if all criteria are met
+- ❌ FAIL if any criteria are not met (explain what failed)`;
+
+      navigator.clipboard.writeText(fullPrompt).then(() => {
+        showToast('All prompts copied! Paste in Copilot Agent Chat', 'success');
+        addLog(`Copied full test prompt for ${tc.id}`, 'action');
+        // Mark test as running
+        testResults[selectedTestIndex].status = 'running';
+        updateStats();
+        renderTestList();
+      });
+    }
+
     function showToast(message, type = '') {
       toastEl.textContent = message;
       toastEl.className = `toast show ${type}`;
@@ -746,6 +794,46 @@
 
     // Persistence
     const STORAGE_KEY = 'playwright-mcp-test-results';
+    const BROADCAST_CHANNEL = 'playwright-mcp-results';
+
+    // BroadcastChannel for real-time updates from other tabs/windows
+    let resultsChannel;
+    try {
+      resultsChannel = new BroadcastChannel(BROADCAST_CHANNEL);
+      resultsChannel.onmessage = (event) => {
+        const { action, testId, testIndex, status, message } = event.data;
+        
+        if (action === 'updateStatus' && testIndex !== undefined) {
+          testResults[testIndex].status = status;
+          addLog(`📡 Remote update: ${testCases[testIndex]?.id} → ${status.toUpperCase()}`, status === 'passed' ? 'success' : status === 'failed' ? 'error' : 'info');
+          updateStats();
+          renderTestList();
+          if (selectedTestIndex === testIndex) renderTestDetails();
+          showToast(`${testCases[testIndex]?.id} ${status}`, status === 'passed' ? 'success' : 'error');
+        }
+        
+        if (action === 'log' && message) {
+          addLog(`📡 ${message}`, 'info');
+        }
+      };
+      addLog('Real-time sync enabled (BroadcastChannel)', 'info');
+    } catch (e) {
+      addLog('BroadcastChannel not supported', 'info');
+    }
+
+    // Also listen for localStorage changes from other tabs
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY && event.newValue) {
+        try {
+          const data = JSON.parse(event.newValue);
+          testResults = data.results;
+          addLog('📡 Results synced from another tab', 'info');
+          updateStats();
+          renderTestList();
+          if (selectedTestIndex >= 0) renderTestDetails();
+        } catch (e) {}
+      }
+    });
 
     function saveResults() {
       const data = { results: testResults, timestamp: new Date().toISOString() };
@@ -805,7 +893,38 @@
       reloadTestCases: loadTestCases,
       getResults: () => testResults,
       getTestCases: () => testCases,
-      getTestCasesData: () => testCasesData
+      getTestCasesData: () => testCasesData,
+      
+      // Methods for external/remote updates
+      updateTestStatus: (testIndex, status) => {
+        if (testIndex >= 0 && testIndex < testCases.length) {
+          testResults[testIndex].status = status;
+          updateStats();
+          renderTestList();
+          if (selectedTestIndex === testIndex) renderTestDetails();
+          addLog(`${testCases[testIndex].id} → ${status.toUpperCase()}`, status === 'passed' ? 'success' : status === 'failed' ? 'error' : 'info');
+        }
+      },
+      
+      // Find test by ID and update
+      updateTestById: (testId, status) => {
+        const index = testCases.findIndex(tc => tc.id === testId);
+        if (index >= 0) {
+          testResults[index].status = status;
+          updateStats();
+          renderTestList();
+          if (selectedTestIndex === index) renderTestDetails();
+          addLog(`${testId} → ${status.toUpperCase()}`, status === 'passed' ? 'success' : status === 'failed' ? 'error' : 'info');
+          showToast(`${testId} ${status}`, status === 'passed' ? 'success' : 'error');
+        }
+      },
+      
+      // Broadcast update to other tabs/windows
+      broadcast: (action, data) => {
+        if (resultsChannel) {
+          resultsChannel.postMessage({ action, ...data });
+        }
+      }
     };
 
     // Start the dashboard

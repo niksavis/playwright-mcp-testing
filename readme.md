@@ -159,13 +159,33 @@ The `focus-highlight.js` script adds visual indicators:
 The dashboard exposes `window.demoAPI` for programmatic control:
 
 ```javascript
-demoAPI.selectTest(0)        // Select test by index
-demoAPI.passTest()           // Mark current test passed
-demoAPI.failTest()           // Mark current test failed
-demoAPI.addLog('message')    // Add log entry
-demoAPI.saveResults()        // Save to localStorage
-demoAPI.loadResults()        // Load from localStorage
+// Basic controls
+demoAPI.selectTest(0)           // Select test by index
+demoAPI.passTest()              // Mark current test passed
+demoAPI.failTest()              // Mark current test failed
+demoAPI.resetTest()             // Reset current test
+demoAPI.addLog('message')       // Add log entry
+
+// Persistence
+demoAPI.saveResults()           // Save to localStorage
+demoAPI.loadResults()           // Load from localStorage
+
+// Remote/External updates
+demoAPI.updateTestById('TC-001', 'passed')  // Update by test ID
+demoAPI.updateTestStatus(0, 'failed')       // Update by index
+demoAPI.broadcast('log', { message: 'Hi' }) // Send to other tabs
 ```
+
+### Real-time Sync
+
+The dashboard supports real-time updates via:
+
+- **BroadcastChannel** — Syncs across browser tabs/windows
+- **localStorage events** — Syncs when another tab saves results
+
+### Copy All Prompts
+
+Click **"📋 Copy All Prompts for Agent Chat"** to copy a complete test script formatted for GitHub Copilot Agent mode. Paste directly into the chat.
 
 ## Prerequisites
 
