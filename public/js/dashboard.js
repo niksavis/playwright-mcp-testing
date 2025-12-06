@@ -201,7 +201,7 @@ function renderTestDetails() {
             .join("")}
         </div>
         <button class="btn btn-copy-all btn-lg" style="width: 100%; margin-top: 16px;" onclick="copyAllPrompts()">
-          📋 Copy All Prompts for Agent Chat
+          📋 Copy Test Code for Copilot
         </button>
         <p style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 8px;">
           Paste directly into GitHub Copilot Chat (Agent Mode)
@@ -449,58 +449,54 @@ function copyAllPrompts() {
   if (selectedTestIndex < 0) return;
   const tc = testCases[selectedTestIndex];
 
-  // Build a comprehensive prompt for the agent with MCP instructions
-  const fullPrompt = `## ${tc.id}: ${tc.title}
+  // Build a complete executable prompt using test-executor.js
+  const fullPrompt = `Execute test ${tc.id} using the test-executor wrapper.
 
-**Objective:** ${tc.objective}
-
-**MANDATORY: Use test-results-updater.js**
 \`\`\`javascript
-const updater = require('./public/js/test-results-updater.js');
+const { startTest } = require('./test-executor.js');
+const test = startTest('${tc.id}', ${tc.steps.length});
+
+// Step-by-step execution with MCP Playwright actions
+${tc.steps
+  .map(
+    (step, idx) => `
+// Step ${idx + 1}: ${step.action}
+test.beginStep(${idx + 1}, '${step.action}');
+// TODO: Execute MCP actions for: ${step.detail}
+// Prompt: ${tc.prompts[idx] || step.detail}
+test.completeStep('${step.action} completed');
+`
+  )
+  .join("\n")}
+// Mark test as passed with execution metrics
+test.pass('${tc.title} completed successfully', {
+  // Add your metrics here (e.g., tabCount, responseTime, etc.)
+});
 \`\`\`
 
-**Steps (Total: ${tc.steps.length}):**
-${tc.steps.map((s, i) => `${i + 1}. **${s.action}**: ${s.detail}`).join("\n")}
-
-**Prompts:**
-${tc.prompts.map((p, i) => `${i + 1}. ${p}`).join("\n")}
+**Test Details:**
+- **ID:** ${tc.id}
+- **Title:** ${tc.title}
+- **Objective:** ${tc.objective}
+- **Steps:** ${tc.steps.length}
 
 **Pass Criteria:**
-${tc.passCriteria.map((c) => `- ${c}`).join("\n")}
+${tc.passCriteria.map((c) => `✓ ${c}`).join("\n")}
 
-**EXECUTION PROTOCOL:**
+**Instructions:**
+1. Copy this entire message
+2. Paste into GitHub Copilot Agent Chat
+3. Execute the code - test-executor.js will handle all result tracking
+4. Watch the dashboard update in real-time
 
-1. **START:** \`updater.setTestRunning("${tc.id}", 0, "Test starting");\`
-
-2. **FOR EACH STEP N (1-${tc.steps.length}):**
-   - BEFORE: \`updater.setTestRunning("${tc.id}", N, "Starting Step N");\`
-   - EXECUTE the step
-   - AFTER: \`updater.updateTestResult("${
-     tc.id
-   }", {currentStep: N, notes: "Completed Step N: details"});\`
-   - VERIFY return value is true before proceeding
-
-3. **SCREENSHOTS:** Save ALL to \`.playwright-mcp/\` directory (relative paths)
-
-4. **COMPLETE:**
-   - PASS: \`updater.setTestPassed("${tc.id}", ${
-    tc.steps.length
-  }, "Summary", {metrics});\`
-   - FAIL: \`updater.setTestFailed("${tc.id}", stepNum, "Reason", {error});\`
-
-**FORBIDDEN:**
-- ❌ Direct JSON editing
-- ❌ Skipping updater calls
-- ❌ Proceeding without verification
-- ❌ Screenshots outside .playwright-mcp/`;
+${tc.notes ? `\n**Notes:** ${tc.notes}` : ""}`;
 
   navigator.clipboard.writeText(fullPrompt).then(() => {
-    showToast("All prompts copied! Paste in Copilot Agent Chat", "success");
-    addLog(`Copied full test prompt for ${tc.id}`, "action");
-    // Mark test as running
-    testResults[selectedTestIndex].status = "running";
-    updateStats();
-    renderTestList();
+    showToast("Test prompt copied! Paste in Copilot Agent Chat", "success");
+    addLog(
+      `Copied executable prompt for ${tc.id} using test-executor.js`,
+      "action"
+    );
   });
 }
 

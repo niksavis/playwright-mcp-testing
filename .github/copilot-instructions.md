@@ -1,8 +1,35 @@
-# Test Execution Rules
+# Agent Test Execution Guide
 
-## Using the Test Results Updater
+## ALWAYS Use test-executor.js
 
-**ALWAYS use the updater utility** to prevent JSON corruption:
+**Required pattern for all test executions:**
+
+```javascript
+const { startTest } = require("./test-executor.js");
+const test = startTest("TC-001"); // Auto-loads steps from test-cases.json
+
+test.beginStep(1, "Navigate to site");
+// ... Playwright MCP browser actions ...
+test.completeStep("Successfully navigated");
+
+test.beginStep(2, "Press Tab keys");
+// ... MCP actions ...
+const tabCount = 85;
+test.completeStep(`${tabCount} Tab presses required`);
+
+test.pass("Test completed successfully", { tabCount, wcagCompliance: "PASS" });
+```
+
+**Why test-executor.js:**
+
+- ✅ Auto-loads step count from JSON (no manual counting)
+- ✅ No approval prompts (import once, use many times)
+- ✅ Chain-style API (readable, maintainable)
+- ✅ Automatic result validation and atomic writes
+
+## Alternative: Direct Updater Usage
+
+If you need fine-grained control, use the updater directly:
 
 ```javascript
 const updater = require("./public/js/test-results-updater.js");
@@ -49,36 +76,25 @@ updater.setTestFailed("TC-001", stepNumber, "Reason", { error });
 - **N steps** → final currentStep = **N**
 - **currentStep=0** means "not started yet"
 
-## MANDATORY Protocol
+## Execution Protocol
 
 **BEFORE starting test:**
 
-1. Load the updater: `const updater = require('./public/js/test-results-updater.js');`
-2. Count steps in public/test-cases.json
-3. Start test: `updater.setTestRunning(testId, 0, 'Test starting');`
+1. `const test = startTest('TC-001');` - Auto-loads from JSON
+2. Test begins at currentStep = 0
 
 **FOR EACH step:**
 
-1. **BEFORE** executing step N:
-   ```javascript
-   updater.setTestRunning(testId, N, `Starting Step ${N}: [description]`);
-   ```
-2. **EXECUTE** the step
-3. **AFTER** step completes:
-   ```javascript
-   updater.updateTestResult(testId, {
-     currentStep: N,
-     notes: `Completed Step ${N}: [results]`,
-   });
-   ```
-4. **VERIFY** - Check return value is `true`
-5. Only then proceed to next step
+1. `test.beginStep(N, 'description')` - Marks step N as starting
+2. **EXECUTE** the Playwright MCP browser actions
+3. `test.completeStep('results')` - Records completion
+4. Only then proceed to next step
 
-**BEFORE marking passed/failed:**
+**AFTER all steps:**
 
-- Use `updater.setTestPassed()` or `updater.setTestFailed()`
-- Verify currentStep = total_steps
-- Include all executionData metrics
+- `test.pass('summary', { metrics })` - Mark as passed
+- OR `test.fail('reason', { error })` - Mark as failed
+- Verify currentStep = total_steps before marking passed
 
 ## Screenshots
 
@@ -86,9 +102,10 @@ updater.setTestFailed("TC-001", stepNumber, "Reason", { error });
 - Use relative path: `.playwright-mcp/screenshot-name.png`
 - Never save screenshots in root or other directories
 
-## Forbidden
+## Rules
 
-- ❌ Modify public/test-cases.json
-- ❌ Edit public/test-results.json directly (use updater only)
-- ❌ Execute step N+1 before updating step N
-- ❌ Combine steps into one update
+- ❌ Never modify `public/test-cases.json` during execution
+- ❌ Never edit `public/test-results.json` directly (use test-executor.js)
+- ❌ Never execute step N+1 before completing step N
+- ✅ Always use test-executor.js for test execution
+- ✅ Always save screenshots to `.playwright-mcp/`

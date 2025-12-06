@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "install-browsers": "npx playwright install chromium"
+    "install-browsers": "npx playwright install chromium",
+    "test": "node test-runner.js",
+    "test:example": "node example-test.js"
   },
   "keywords": [
     "playwright",
