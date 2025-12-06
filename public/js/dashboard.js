@@ -92,7 +92,7 @@ function renderTestList() {
         tc.priority === "High"
           ? "var(--error)"
           : tc.priority === "Medium"
-          ? "var(--warning)"
+          ? "#3b82f6"
           : "var(--bg-hover)"
       }; color: white; margin-left: 6px;">${
         tc.priority
@@ -142,7 +142,7 @@ function renderTestDetails() {
     tc.priority === "High"
       ? "var(--error)"
       : tc.priority === "Medium"
-      ? "var(--warning)"
+      ? "#3b82f6"
       : "var(--text-muted)"
   }">${tc.priority}</strong> | Status: <strong style="color: var(--${
     result.status === "passed"
@@ -200,12 +200,14 @@ function renderTestDetails() {
             )
             .join("")}
         </div>
-        <button class="btn btn-copy-all btn-lg" style="width: 100%; margin-top: 16px;" onclick="copyAllPrompts()">
-          📋 Copy Test Code for Copilot
-        </button>
-        <p style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 8px;">
-          Paste directly into GitHub Copilot Chat (Agent Mode)
-        </p>
+        <div style="display: flex; flex-direction: column; align-items: center; margin-top: 16px;">
+          <button class="btn btn-copy-all btn-lg" onclick="copyAllPrompts()">
+            📋 Create Prompts for Copilot Agent
+          </button>
+          <p style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 8px;">
+            Paste directly into GitHub Copilot Chat (Agent Mode)
+          </p>
+        </div>
       </div>
       
       <div class="section">
@@ -402,7 +404,6 @@ async function resetAll() {
     }));
     selectedTestIndex = -1;
 
-    addLog("✅ All tests reset in test-results.json", "success");
     updateStats();
     renderTestList();
     renderTestDetails();
@@ -450,28 +451,36 @@ function copyAllPrompts() {
   const tc = testCases[selectedTestIndex];
 
   // Build a complete executable prompt using test-executor.js
-  const fullPrompt = `Execute test ${tc.id} using the test-executor wrapper.
+  const fullPrompt = `Execute test ${
+    tc.id
+  } using test-executor and MCP Playwright browser actions.
+
+**CRITICAL:** Use \`mcp_pw-mcp-testin_browser_run_code\` to execute test-executor updates:
 
 \`\`\`javascript
-const { startTest } = require('./test-executor.js');
-const test = startTest('${tc.id}', ${tc.steps.length});
-
-// Step-by-step execution with MCP Playwright actions
+// Step-by-step execution pattern:
 ${tc.steps
   .map(
     (step, idx) => `
 // Step ${idx + 1}: ${step.action}
-test.beginStep(${idx + 1}, '${step.action}');
-// TODO: Execute MCP actions for: ${step.detail}
-// Prompt: ${tc.prompts[idx] || step.detail}
-test.completeStep('${step.action} completed');
+// 1. Update test-executor via browser_run_code:
+//    const { startTest } = require('./test-executor.js');
+//    const test = startTest('${tc.id}');
+//    test.beginStep(${idx + 1}, '${step.action}');
+//
+// 2. Execute MCP browser actions:
+//    ${tc.prompts[idx] || step.detail}
+//    For loops: Use browser_run_code with Playwright code
+//
+// 3. Complete step via browser_run_code:
+//    test.completeStep('${step.action} completed');
 `
   )
   .join("\n")}
-// Mark test as passed with execution metrics
-test.pass('${tc.title} completed successfully', {
-  // Add your metrics here (e.g., tabCount, responseTime, etc.)
-});
+// Final: Mark test as passed
+// const { startTest } = require('./test-executor.js');
+// const test = startTest('${tc.id}');
+// test.pass('${tc.title} completed', { metrics });
 \`\`\`
 
 **Test Details:**
@@ -483,11 +492,32 @@ test.pass('${tc.title} completed successfully', {
 **Pass Criteria:**
 ${tc.passCriteria.map((c) => `✓ ${c}`).join("\n")}
 
-**Instructions:**
-1. Copy this entire message
-2. Paste into GitHub Copilot Agent Chat
-3. Execute the code - test-executor.js will handle all result tracking
-4. Watch the dashboard update in real-time
+**Critical Instructions:**
+1. **NEVER use run_in_terminal** - All test-executor calls via \`browser_run_code\`
+2. **For loops:** Use \`mcp_pw-mcp-testin_browser_run_code\` with Playwright code
+3. **Pattern:** browser_run_code (beginStep) → MCP actions → browser_run_code (completeStep)
+4. **Use ONLY MCP browser actions:** navigate, click, snapshot, type, run_code, etc.
+5. **Screenshots:** Save to .playwright-mcp/ directory only
+6. **Sequential:** Complete each step fully before moving to next
+
+**Example for repetitive actions:**
+\`\`\`javascript
+// Use browser_run_code for Tab loop:
+mcp_pw-mcp-testin_browser_run_code({
+  code: \`
+    let tabCount = 0;
+    while (tabCount < 100) {
+      await page.keyboard.press('Tab');
+      await page.waitForTimeout(200);
+      tabCount++;
+      const focused = await page.evaluate(() => 
+        document.activeElement?.placeholder
+      );
+      if (focused === 'Search...') break;
+    }
+  \`
+});
+\`\`\`
 
 ${tc.notes ? `\n**Notes:** ${tc.notes}` : ""}`;
 

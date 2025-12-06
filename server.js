@@ -83,7 +83,6 @@ function handleRequest(req, res) {
         );
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ success: true }));
-        console.log("✓ Test results reset");
       } catch (err) {
         res.writeHead(500, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: err.message }));
