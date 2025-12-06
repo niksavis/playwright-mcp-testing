@@ -625,17 +625,20 @@
     }
 
     function renderTestList() {
-      testListEl.innerHTML = testCases.map((tc, i) => `
-        <div class="test-item ${testResults[i]?.status || 'pending'} ${selectedTestIndex === i ? 'selected' : ''}" 
+      testListEl.innerHTML = testCases.map((tc, i) => {
+        const status = testResults[i]?.status || 'pending';
+        const statusColor = status === 'passed' ? 'var(--success)' : status === 'failed' ? 'var(--error)' : status === 'running' ? 'var(--warning)' : 'var(--text-muted)';
+        return `
+        <div class="test-item ${status} ${selectedTestIndex === i ? 'selected' : ''}" 
              onclick="selectTest(${i})" data-index="${i}">
           <div class="test-number">${i + 1}</div>
           <div class="test-info">
-            <div class="test-id">${tc.id} <span style="font-size: 11px; padding: 2px 6px; border-radius: 4px; background: ${tc.priority === 'High' ? 'var(--error)' : tc.priority === 'Medium' ? 'var(--warning)' : 'var(--bg-hover)'}; color: white; margin-left: 6px;">${tc.priority}</span></div>
+            <div class="test-id">${tc.id} <span style="font-size: 11px; padding: 2px 6px; border-radius: 4px; background: ${tc.priority === 'High' ? 'var(--error)' : tc.priority === 'Medium' ? 'var(--warning)' : 'var(--bg-hover)'}; color: white; margin-left: 6px;">${tc.priority}</span><span style="font-size: 11px; padding: 2px 6px; border-radius: 4px; background: ${statusColor}; color: white; margin-left: 6px;">${status.toUpperCase()}</span></div>
             <div class="test-title">${tc.title}</div>
             <div class="test-category">${tc.category}</div>
           </div>
         </div>
-      `).join('');
+      `}).join('');
     }
 
     function selectTest(index) {
@@ -679,7 +682,7 @@
             <div class="section-title">📋 Test Steps</div>
             <div class="steps-list">
               ${tc.steps.map((step, i) => `
-                <div class="step ${i < result.currentStep ? 'completed' : i === result.currentStep ? 'current' : ''}">
+                <div class="step ${(i + 1) < result.currentStep ? 'completed' : (i + 1) === result.currentStep ? 'current' : ''}">
                   <div class="step-number">${i + 1}</div>
                   <div class="step-content">
                     <div class="step-action">${step.action}</div>
@@ -760,10 +763,10 @@
       if (selectedTestIndex < 0) return;
       const result = testResults[selectedTestIndex];
       const tc = testCases[selectedTestIndex];
-      if (result.currentStep < tc.steps.length - 1) {
+      if (result.currentStep < tc.steps.length) {
         result.currentStep++;
         result.status = 'running';
-        addLog(`Step ${result.currentStep + 1}: ${tc.steps[result.currentStep].action}`, 'action');
+        addLog(`Step ${result.currentStep}: ${tc.steps[result.currentStep - 1].action}`, 'action');
         renderTestList();
         renderTestDetails();
       }
@@ -772,7 +775,7 @@
     function prevStep() {
       if (selectedTestIndex < 0) return;
       const result = testResults[selectedTestIndex];
-      if (result.currentStep > 0) {
+      if (result.currentStep > 1) {
         result.currentStep--;
         renderTestDetails();
       }
@@ -1015,7 +1018,7 @@ ${tc.passCriteria.map(c => `- ${c}`).join('\n')}
             
             if (hasChanges) {
               updatedCount++;
-              const stepInfo = typeof result.currentStep === 'number' ? ` [Step ${result.currentStep + 1}]` : '';
+              const stepInfo = typeof result.currentStep === 'number' ? ` [Step ${result.currentStep}]` : '';
               const tabInfo = result.executionData?.tabCount ? ` (${result.executionData.tabCount} tabs)` : '';
               addLog(`📥 ${result.testId} → ${result.status?.toUpperCase() || 'UPDATE'}${stepInfo}${tabInfo}`, 
                 result.status === 'passed' ? 'success' : result.status === 'failed' ? 'error' : 'info');

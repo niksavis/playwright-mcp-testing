@@ -61,6 +61,12 @@ When re-running a test, **preserve other test results**:
 | TC-004 | planSelected, validationWorking        |
 | TC-005 | productName, addedToCart, cartVerified |
 
+## Screenshots
+
+- **ALL** Playwright screenshots → `.playwright-mcp/` directory
+- Use relative path: `.playwright-mcp/screenshot-name.png`
+- Never save screenshots in root or other directories
+
 ## File Writing
 
 To update test-results.json during execution:
