@@ -5,6 +5,24 @@
 - `test-cases.json` → **READ ONLY**
 - `test-results.json` → **WRITE after EVERY step**
 
+## JSON Validation
+
+**CRITICAL**: After EVERY edit to `test-results.json` or `test-cases.json`:
+
+1. **Verify JSON syntax** is valid (no missing commas, brackets, quotes)
+2. **Check for common errors**:
+   - Missing commas between objects/arrays
+   - Duplicate keys in same object
+   - Unclosed strings, arrays, or objects
+   - Trailing commas (invalid in JSON)
+3. **Auto-heal** if errors detected:
+   - Fix syntax errors immediately
+   - Remove duplicate keys (keep last occurrence)
+   - Ensure proper structure
+4. **Confirm** file is valid JSON before proceeding
+
+⚠️ **Invalid JSON breaks the dashboard** - validation is MANDATORY
+
 ## Step Tracking
 
 - **One-based**: Step 1 = 1, Step 2 = 2, Step N = N
@@ -18,15 +36,19 @@
 1. Count steps in test-cases.json
 2. Write: status="running", currentStep=0
 
-**AFTER EACH step:**
+**FOR EACH step:**
 
-1. Execute step
-2. **IMMEDIATELY** write to test-results.json:
-   - Set currentStep = step number (1, 2, 3, etc.)
-   - Update notes with step description
+1. **BEFORE** executing step N: Write to test-results.json:
+   - Set currentStep = N (1, 2, 3, etc.)
+   - Update notes: "Starting Step N: [step description]"
    - Update lastUpdated
-3. **STOP** - confirm write succeeded
-4. Only then proceed to next step
+2. **EXECUTE** the step
+3. **AFTER** step completes: Write to test-results.json:
+   - Keep currentStep = N
+   - Update notes: "Completed Step N: [results]"
+   - Update lastUpdated
+4. **STOP** - confirm write succeeded
+5. Only then proceed to next step
 
 **BEFORE marking passed/failed:**
 

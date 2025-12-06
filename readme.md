@@ -206,7 +206,8 @@ These ensure the agent:
 
 1. Never modifies `test-cases.json`
 2. Updates `test-results.json` with status and metrics
-3. Updates `currentStep` during execution for real-time dashboard updates
+3. Updates `currentStep` BEFORE executing each step (0=not started, 1-N=step number)
+4. Provides real-time dashboard updates during test execution
 
 ## Prerequisites
 

@@ -110,10 +110,59 @@ function handleRequest(req, res) {
   });
 }
 
+/**
+ * Initialize test-results.json if it doesn't exist
+ */
+function initializeTestResults() {
+  const testResultsPath = path.join(__dirname, "test-results.json");
+
+  if (!fs.existsSync(testResultsPath)) {
+    const emptyResults = {
+      results: [],
+      lastUpdated: new Date().toISOString(),
+    };
+    fs.writeFileSync(
+      testResultsPath,
+      JSON.stringify(emptyResults, null, 2),
+      "utf-8"
+    );
+    console.log("✓ Created empty test-results.json");
+  }
+}
+
+/**
+ * Initialize test-cases.json if it doesn't exist
+ */
+function initializeTestCases() {
+  const testCasesPath = path.join(__dirname, "test-cases.json");
+
+  if (!fs.existsSync(testCasesPath)) {
+    const emptyTestCases = {
+      meta: {
+        version: "1.0",
+        description:
+          "Test cases for Playwright MCP testing. Add your own test cases to this file.",
+        exampleSite: "https://example.com",
+      },
+      testCases: [],
+    };
+    fs.writeFileSync(
+      testCasesPath,
+      JSON.stringify(emptyTestCases, null, 2),
+      "utf-8"
+    );
+    console.log("✓ Created empty test-cases.json");
+  }
+}
+
 // Create and start the server
 const server = http.createServer(handleRequest);
 
 server.listen(PORT, () => {
+  // Initialize JSON files on startup
+  initializeTestCases();
+  initializeTestResults();
+
   console.log("");
   console.log("╔════════════════════════════════════════════════════════════╗");
   console.log("║                                                            ║");

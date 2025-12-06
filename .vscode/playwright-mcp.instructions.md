@@ -29,7 +29,7 @@ const testCase = testCases.find((tc) => tc.id === "TC-001");
   "results": [{
     "testId": "TC-001",
     "status": "running",        // pending|running|passed|failed
-    "currentStep": 0,           // 0-based step index
+    "currentStep": 0,           // ONE-BASED: 0=not started, 1=step 1, etc.
     "notes": "Observation...",
     "executionData": { ... }    // Test-specific metrics
   }]
@@ -39,8 +39,9 @@ const testCase = testCases.find((tc) => tc.id === "TC-001");
 ## Step-by-Step Execution
 
 1. **Start**: Read existing results, set status="running", currentStep=0
-2. **Progress**: Update currentStep as you complete each step
-3. **Complete**: Set status="passed"|"failed", add notes and executionData
+2. **Before each step**: Set currentStep=N (1, 2, 3, etc.) before executing step N
+3. **After each step**: Update notes with completion details, keep currentStep=N
+4. **Complete**: Set status="passed"|"failed", verify currentStep equals total steps, add executionData
 
 ### Re-running Tests
 

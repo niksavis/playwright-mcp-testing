@@ -529,7 +529,7 @@
       </div>
       <div class="log-list" id="logList">
         <div class="log-entry info">
-          <div class="log-time">--:--:--</div>
+          <div class="log-time"></div>
           <div class="log-message">Dashboard initialized. Select a test case to begin.</div>
         </div>
       </div>
@@ -575,7 +575,7 @@
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         testCasesData = await response.json();
         testCases = testCasesData.testCases;
-        testResults = testCases.map(() => ({ status: 'pending', currentStep: 0, notes: '' }));
+        testResults = testCases.map(() => ({ status: 'pending', currentStep: 0, notes: '', executionData: null }));
         document.getElementById('testCount').textContent = `${testCases.length} tests`;
         addLog(`Loaded ${testCases.length} test cases from test-cases.json`, 'success');
         return true;
@@ -599,6 +599,12 @@
 
     // Initialize
     async function init() {
+      // Populate initial timestamp
+      const initialTime = document.querySelector('.log-time');
+      if (initialTime && !initialTime.textContent) {
+        initialTime.textContent = new Date().toLocaleTimeString();
+      }
+      
       const loaded = await loadTestCases();
       if (loaded) {
         renderTestList();
@@ -681,15 +687,19 @@
           <div class="section">
             <div class="section-title">📋 Test Steps</div>
             <div class="steps-list">
-              ${tc.steps.map((step, i) => `
-                <div class="step ${(i + 1) < result.currentStep ? 'completed' : (i + 1) === result.currentStep ? 'current' : ''}">
-                  <div class="step-number">${i + 1}</div>
+              ${tc.steps.map((step, i) => {
+                const stepNum = i + 1;
+                const isCompleted = stepNum <= result.currentStep && (result.status === 'passed' || result.status === 'failed' || stepNum < result.currentStep);
+                const isCurrent = (result.status === 'running') && stepNum === result.currentStep;
+                return `
+                <div class="step ${isCompleted ? 'completed' : isCurrent ? 'current' : ''}">
+                  <div class="step-number">${stepNum}</div>
                   <div class="step-content">
                     <div class="step-action">${step.action}</div>
                     <div class="step-detail">${step.detail}</div>
                   </div>
                 </div>
-              `).join('')}
+              `;}).join('')}
             </div>
           </div>
           
@@ -777,14 +787,20 @@
       const result = testResults[selectedTestIndex];
       if (result.currentStep > 1) {
         result.currentStep--;
+        if (result.status === 'passed' || result.status === 'failed') {
+          result.status = 'running';
+          updateStats();
+          renderTestList();
+        }
         renderTestDetails();
       }
     }
 
     function passTest() {
       if (selectedTestIndex < 0) return;
-      testResults[selectedTestIndex].status = 'passed';
       const tc = testCases[selectedTestIndex];
+      testResults[selectedTestIndex].status = 'passed';
+      testResults[selectedTestIndex].currentStep = tc.steps.length;
       addLog(`✓ PASSED: ${tc.id} - ${tc.title}`, 'success');
       showToast(`${tc.id} marked as PASSED`, 'success');
       updateStats();
@@ -794,8 +810,9 @@
 
     function failTest() {
       if (selectedTestIndex < 0) return;
-      testResults[selectedTestIndex].status = 'failed';
       const tc = testCases[selectedTestIndex];
+      testResults[selectedTestIndex].status = 'failed';
+      testResults[selectedTestIndex].currentStep = tc.steps.length;
       addLog(`✕ FAILED: ${tc.id} - ${tc.title}`, 'error');
       showToast(`${tc.id} marked as FAILED`, 'error');
       updateStats();
@@ -805,7 +822,7 @@
 
     function resetTest() {
       if (selectedTestIndex < 0) return;
-      testResults[selectedTestIndex] = { status: 'pending', currentStep: 0, notes: '' };
+      testResults[selectedTestIndex] = { status: 'pending', currentStep: 0, notes: '', executionData: null };
       const tc = testCases[selectedTestIndex];
       addLog(`↺ Reset: ${tc.id}`, 'info');
       updateStats();
@@ -815,7 +832,7 @@
 
     function resetAll() {
       if (!confirm('Reset all test results?')) return;
-      testResults = testCases.map(() => ({ status: 'pending', currentStep: 0, notes: '' }));
+      testResults = testCases.map(() => ({ status: 'pending', currentStep: 0, notes: '', executionData: null }));
       selectedTestIndex = -1;
       addLog('All tests reset', 'info');
       updateStats();
@@ -877,10 +894,10 @@ ${tc.prompts.map((p, i) => `${i + 1}. ${p}`).join('\n')}
 **Pass Criteria:**
 ${tc.passCriteria.map(c => `- ${c}`).join('\n')}
 
-**After each step, update test-results.json:**
+**BEFORE each step, update test-results.json:**
 \`\`\`json
 {
-  "lastUpdated": "${new Date().toISOString()}",
+  "lastUpdated": "2025-12-06T15:54:07.005Z",
   "results": [{
     "testId": "${tc.id}",
     "status": "running",
@@ -891,9 +908,16 @@ ${tc.passCriteria.map(c => `- ${c}`).join('\n')}
 }
 \`\`\`
 
+**AFTER each step completion:**
+- Keep currentStep at same value
+- Update notes with completion details
+- Update lastUpdated
+- Then move to next step (increment currentStep before executing)
+
 **After test completion:**
 - Set status to "passed" or "failed"
-- Add notes with observations
+- Verify currentStep equals total number of steps
+- Add complete notes with observations
 - Include relevant executionData metrics
 - ✅ PASS if all criteria are met
 - ❌ FAIL if any criteria are not met (explain what failed)`;
@@ -982,16 +1006,27 @@ ${tc.passCriteria.map(c => `- ${c}`).join('\n')}
 
     // Load results from test-results.json file (for Playwright MCP integration)
     let lastFileTimestamp = null;
+    let hasLoggedEmptyResults = false;
     async function loadFileResults() {
       try {
         const response = await fetch('test-results.json?t=' + Date.now());
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          // File doesn't exist - this is normal on fresh run, silently skip
+          if (response.status === 404) return;
+          throw new Error(`HTTP ${response.status}`);
+        }
         const data = await response.json();
         
         if (!data.results || data.results.length === 0) {
-          addLog('No results in test-results.json', 'info');
+          // Only log once when empty, not on every poll
+          if (!hasLoggedEmptyResults) {
+            hasLoggedEmptyResults = true;
+          }
           return;
         }
+        
+        // Reset the flag when we have results
+        hasLoggedEmptyResults = false;
         
         // Check if this is new data
         if (data.lastUpdated === lastFileTimestamp) {
