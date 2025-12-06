@@ -45,11 +45,19 @@ Now you can control the browser with natural language!
 
 ```text
 playwright-testing/
-├── dashboard.html              # Main testing interface
-├── presentation.html           # MCP introduction slides
-├── test-cases.json             # Test definitions (READ ONLY during tests)
-├── test-results.json           # Execution results (updated during tests)
-├── server.js                   # Static file server
+├── public/                     # Public web assets
+│   ├── css/                    # Stylesheets
+│   │   ├── dashboard.css       # Dashboard styles
+│   │   └── presentation.css    # Presentation styles
+│   ├── js/                     # JavaScript files
+│   │   ├── dashboard.js        # Dashboard functionality
+│   │   └── presentation.js     # Presentation navigation
+│   ├── dashboard.html          # Main testing interface
+│   ├── presentation.html       # MCP introduction slides
+│   ├── test-cases.json         # Test definitions (READ ONLY during tests)
+│   ├── test-results.json       # Execution results (updated during tests)
+│   └── favicon.svg             # Site favicon
+├── server.js                   # Static file server (serves from public/)
 ├── package.json                # Project configuration
 ├── readme.md                   # This file
 ├── license                     # MIT License
@@ -63,10 +71,10 @@ playwright-testing/
 
 ## File Separation
 
-| File                | Purpose                                          | Access         |
-| ------------------- | ------------------------------------------------ | -------------- |
-| `test-cases.json`   | Test definitions (steps, prompts, pass criteria) | **READ ONLY**  |
-| `test-results.json` | Execution results (status, notes, metrics)       | **READ/WRITE** |
+| File                       | Purpose                                          | Access         |
+| -------------------------- | ------------------------------------------------ | -------------- |
+| `public/test-cases.json`   | Test definitions (steps, prompts, pass criteria) | **READ ONLY**  |
+| `public/test-results.json` | Execution results (status, notes, metrics)       | **READ/WRITE** |
 
 **Important**: Agents should NEVER modify `test-cases.json`. All execution data goes to `test-results.json`.
 
@@ -77,7 +85,7 @@ playwright-testing/
 - **Status Management** — Pass, Fail, or Reset tests
 - **Activity Log** — Real-time action logging
 - **Persistence** — Save/Load results to localStorage
-- **File Polling** — Auto-updates from `test-results.json` every 2 seconds
+- **File Polling** — Auto-updates from `public/test-results.json` every 2 seconds
 - **Execution Results** — Shows metrics from test runs (tab count, response time, etc.)
 
 ### Keyboard Shortcuts
@@ -103,11 +111,11 @@ playwright-testing/
 
 ## Adding New Test Cases
 
-Test cases are stored in `test-cases.json`. The dashboard loads this file automatically.
+Test cases are stored in `public/test-cases.json`. The dashboard loads this file automatically.
 
 **To add a new test case:**
 
-1. Open `test-cases.json`
+1. Open `public/test-cases.json`
 2. Add a new object to the `testCases` array:
 
 ```json
@@ -189,7 +197,7 @@ The dashboard supports real-time updates via:
 Click **"📋 Copy All Prompts for Agent Chat"** to copy a complete test script formatted for GitHub Copilot Agent mode. The generated prompt includes:
 
 - Test objective and steps
-- Instructions to update `test-results.json`
+- Instructions to update `public/test-results.json`
 - JSON template for result updates
 - Pass/fail criteria
 
@@ -204,8 +212,8 @@ The project includes instruction files that tell Copilot how to execute tests:
 
 These ensure the agent:
 
-1. Never modifies `test-cases.json`
-2. Updates `test-results.json` with status and metrics
+1. Never modifies `public/test-cases.json`
+2. Updates `public/test-results.json` with status and metrics
 3. Updates `currentStep` BEFORE executing each step (0=not started, 1-N=step number)
 4. Provides real-time dashboard updates during test execution
 

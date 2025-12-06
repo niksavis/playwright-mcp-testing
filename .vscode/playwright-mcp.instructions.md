@@ -7,8 +7,8 @@ applyTo: "**"
 
 ## Golden Rules
 
-1. **NEVER modify `test-cases.json`** - Read only, contains test definitions
-2. **ALWAYS update `test-results.json`** - Write execution results here
+1. **NEVER modify `public/test-cases.json`** - Read only, contains test definitions
+2. **ALWAYS update `public/test-results.json`** - Write execution results here
 3. **Update every 2 seconds** - Dashboard polls for real-time updates
 
 ## When Executing Tests
@@ -16,12 +16,12 @@ applyTo: "**"
 ### Read Test Definition
 
 ```javascript
-// From test-cases.json - DO NOT MODIFY
+// From public/test-cases.json - DO NOT MODIFY
 const testCase = testCases.find((tc) => tc.id === "TC-001");
 // Use: testCase.steps, testCase.prompts, testCase.passCriteria
 ```
 
-### Write Results to test-results.json
+### Write Results to public/test-results.json
 
 ```json
 {
@@ -47,7 +47,7 @@ const testCase = testCases.find((tc) => tc.id === "TC-001");
 
 When re-running a test, **preserve other test results**:
 
-1. Read existing `test-results.json`
+1. Read existing `public/test-results.json`
 2. Find and replace the result with matching `testId`
 3. Keep other results unchanged
 4. Write complete file back
@@ -70,11 +70,11 @@ When re-running a test, **preserve other test results**:
 
 ## File Writing
 
-To update test-results.json during execution:
+To update public/test-results.json during execution:
 
 ```javascript
 // 1. Read existing results
-const existing = JSON.parse(readFile("test-results.json"));
+const existing = JSON.parse(readFile("public/test-results.json"));
 
 // 2. Find or create result for this test
 const index = existing.results.findIndex((r) => r.testId === testId);
@@ -88,5 +88,5 @@ if (index >= 0) {
 
 // 3. Write complete file
 existing.lastUpdated = new Date().toISOString();
-writeFile("test-results.json", JSON.stringify(existing, null, 2));
+writeFile("public/test-results.json", JSON.stringify(existing, null, 2));
 ```

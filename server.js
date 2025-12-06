@@ -8,7 +8,7 @@ const fs = require("fs");
 const path = require("path");
 
 const PORT = process.env.PORT || 3000;
-const PRESENTATION_DIR = __dirname; // Serve from root directory
+const PUBLIC_DIR = path.join(__dirname, "public"); // Serve from public directory
 
 // MIME types for common file extensions
 const MIME_TYPES = {
@@ -89,8 +89,8 @@ function handleRequest(req, res) {
     return;
   }
 
-  // Construct full file path
-  const filePath = path.join(PRESENTATION_DIR, normalizedPath);
+  // Construct full file path (serve from public directory)
+  const filePath = path.join(PUBLIC_DIR, normalizedPath);
 
   // Check if file exists and serve it
   fs.stat(filePath, (err, stats) => {
@@ -114,7 +114,7 @@ function handleRequest(req, res) {
  * Initialize test-results.json if it doesn't exist
  */
 function initializeTestResults() {
-  const testResultsPath = path.join(__dirname, "test-results.json");
+  const testResultsPath = path.join(PUBLIC_DIR, "test-results.json");
 
   if (!fs.existsSync(testResultsPath)) {
     const emptyResults = {
@@ -134,7 +134,7 @@ function initializeTestResults() {
  * Initialize test-cases.json if it doesn't exist
  */
 function initializeTestCases() {
-  const testCasesPath = path.join(__dirname, "test-cases.json");
+  const testCasesPath = path.join(PUBLIC_DIR, "test-cases.json");
 
   if (!fs.existsSync(testCasesPath)) {
     const emptyTestCases = {

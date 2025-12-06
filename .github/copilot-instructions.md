@@ -2,8 +2,8 @@
 
 ## Files
 
-- `test-cases.json` → **READ ONLY**
-- `test-results.json` → **WRITE after EVERY step**
+- `public/test-cases.json` → **READ ONLY**
+- `public/test-results.json` → **WRITE after EVERY step**
 
 ## JSON Validation
 
@@ -33,17 +33,17 @@
 
 **BEFORE starting test:**
 
-1. Count steps in test-cases.json
-2. Write: status="running", currentStep=0
+1. Count steps in public/test-cases.json
+2. Write to public/test-results.json: status="running", currentStep=0
 
 **FOR EACH step:**
 
-1. **BEFORE** executing step N: Write to test-results.json:
+1. **BEFORE** executing step N: Write to public/test-results.json:
    - Set currentStep = N (1, 2, 3, etc.)
    - Update notes: "Starting Step N: [step description]"
    - Update lastUpdated
 2. **EXECUTE** the step
-3. **AFTER** step completes: Write to test-results.json:
+3. **AFTER** step completes: Write to public/test-results.json:
    - Keep currentStep = N
    - Update notes: "Completed Step N: [results]"
    - Update lastUpdated
@@ -63,7 +63,7 @@
 
 ## Forbidden
 
-- ❌ Modify test-cases.json
+- ❌ Modify public/test-cases.json
 - ❌ Execute step N+1 before writing step N
 - ❌ Combine steps into one write
 - ❌ Skip currentStep values
