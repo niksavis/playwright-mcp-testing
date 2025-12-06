@@ -51,7 +51,8 @@ playwright-testing/
 │   │   └── presentation.css    # Presentation styles
 │   ├── js/                     # JavaScript files
 │   │   ├── dashboard.js        # Dashboard functionality
-│   │   └── presentation.js     # Presentation navigation
+│   │   ├── presentation.js     # Presentation navigation
+│   │   └── test-results-updater.js  # Safe JSON update utility
 │   ├── dashboard.html          # Main testing interface
 │   ├── presentation.html       # MCP introduction slides
 │   ├── test-cases.json         # Test definitions (READ ONLY during tests)
@@ -77,6 +78,37 @@ playwright-testing/
 | `public/test-results.json` | Execution results (status, notes, metrics)       | **READ/WRITE** |
 
 **Important**: Agents should NEVER modify `test-cases.json`. All execution data goes to `test-results.json`.
+
+## Test Results Updater
+
+The `public/js/test-results-updater.js` utility prevents JSON corruption when updating test results:
+
+```javascript
+const updater = require('./public/js/test-results-updater.js');
+
+// Start test
+updater.setTestRunning('TC-001', 0, 'Test starting');
+
+// Update progress
+updater.setTestRunning('TC-001', 1, 'Starting Step 1');
+updater.updateTestResult('TC-001', {
+  currentStep: 1,
+  notes: 'Completed Step 1'
+});
+
+// Complete test
+updater.setTestPassed('TC-001', 5, 'All criteria met', {
+  metric1: value1
+});
+```
+
+**Features:**
+- Atomic writes (temp file + rename) prevent corruption
+- Validates JSON syntax and status values before writing
+- Returns boolean for error handling
+- Simplifies agent workflow
+
+See `.github/copilot-instructions.md` for complete usage.
 
 ## Dashboard Features
 
