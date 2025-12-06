@@ -1,6 +1,19 @@
 # Playwright MCP Testing Dashboard
 
+![License](https://img.shields.io/badge/license-MIT-blue.svg)
+![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)
+
 AI-powered browser automation testing with real-time monitoring. Define tests in JSON, execute with GitHub Copilot, watch results live.
+
+## What is This?
+
+A testing framework that combines:
+
+- **Playwright MCP** - Browser automation via Model Context Protocol
+- **GitHub Copilot Agent Mode** - AI executes tests from natural language prompts
+- **Real-time Dashboard** - Live monitoring of test execution and results
+
+Write test cases in JSON, let AI agents handle the browser automation, watch results update in real-time. No traditional test code required.
 
 ## Quick Start
 
@@ -17,38 +30,6 @@ npm start  # Opens dashboard at http://localhost:3000
 5. Watch live results
 
 **📘 Complete Guide:** [workflow.md](./workflow.md)
-
-## Prerequisites
-
-- Node.js 18+
-- VS Code with GitHub Copilot
-- Playwright MCP server
-
-### MCP Setup
-
-1. Press `Ctrl+Shift+P` → `MCP: List Servers`
-2. Start `playwright` server
-3. Trust the server
-
-### Enable Agent Mode
-
-Open Copilot Chat (`Ctrl+Alt+I`) and toggle **Agent Mode** on.
-
-## Key Files
-
-| File                       | Purpose                                   |
-| -------------------------- | ----------------------------------------- |
-| `public/test-cases.json`   | Define tests (READ ONLY during execution) |
-| `test-executor.js`         | Agent execution wrapper                   |
-| `public/test-results.json` | Auto-updated results                      |
-| `public/dashboard.html`    | Real-time monitoring                      |
-
-## CLI Tools
-
-```bash
-npm test                   # List all tests
-node test-runner.js TC-001 # View test details
-```
 
 ## Dashboard Features
 
@@ -95,7 +76,3 @@ test.completeStep('Navigation completed');
 
 test.pass('Test completed', { metrics: 'data' });
 ```
-
-## License
-
-MIT
