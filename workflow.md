@@ -336,7 +336,7 @@ npm start
 ### Copilot can't find test-executor.js
 
 - **Cause:** Running from wrong directory
-- **Fix:** Make sure you're in project root (`playwright-testing/`)
+- **Fix:** Make sure you're in project root (`playwright-mcp-testing/`)
 
 ### MCP server not responding
 
