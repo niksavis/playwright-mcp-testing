@@ -63,30 +63,8 @@ async function init() {
   if (loaded) {
     renderTestList();
     updateStats();
-
-    // Try to load saved results
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        const data = JSON.parse(saved);
-        // Only restore if test count matches
-        if (data.results && data.results.length === testCases.length) {
-          testResults = data.results;
-          updateStats();
-          renderTestList();
-          addLog(
-            `Auto-loaded saved results from ${new Date(
-              data.timestamp
-            ).toLocaleString()}`,
-            "info"
-          );
-        }
-      } catch (e) {
-        // Ignore invalid saved data
-      }
-    }
   }
-  addLog("Dashboard ready", "info");
+  addLog("Dashboard ready - auto-polling test-results.json", "info");
 }
 
 function renderTestList() {
@@ -394,20 +372,45 @@ function resetTest() {
   renderTestDetails();
 }
 
-function resetAll() {
-  if (!confirm("Reset all test results?")) return;
-  testResults = testCases.map(() => ({
-    status: "pending",
-    currentStep: 0,
-    notes: "",
-    executionData: null,
-  }));
-  selectedTestIndex = -1;
-  addLog("All tests reset", "info");
-  updateStats();
-  renderTestList();
-  renderTestDetails();
-  showToast("All tests reset");
+async function resetAll() {
+  try {
+    const resetData = {
+      lastUpdated: new Date().toISOString(),
+      results: testCases.map((tc) => ({
+        testId: tc.id,
+        status: "pending",
+        currentStep: 0,
+        notes: "",
+        executionData: null,
+      })),
+    };
+
+    const response = await fetch("/reset-results", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(resetData),
+    });
+
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+    // Update local state
+    testResults = testCases.map(() => ({
+      status: "pending",
+      currentStep: 0,
+      notes: "",
+      executionData: null,
+    }));
+    selectedTestIndex = -1;
+
+    addLog("✅ All tests reset in test-results.json", "success");
+    updateStats();
+    renderTestList();
+    renderTestDetails();
+    showToast("All tests reset", "success");
+  } catch (error) {
+    addLog(`❌ Failed to reset: ${error.message}`, "error");
+    showToast("Failed to reset results", "error");
+  }
 }
 
 function updateStats() {
@@ -447,51 +450,49 @@ function copyAllPrompts() {
   const tc = testCases[selectedTestIndex];
 
   // Build a comprehensive prompt for the agent with MCP instructions
-  const fullPrompt = `## Test Case: ${tc.id} - ${tc.title}
+  const fullPrompt = `## ${tc.id}: ${tc.title}
 
 **Objective:** ${tc.objective}
 
-**IMPORTANT: Update test-results.json during execution!**
-Before starting, update \`test-results.json\` with status "running" and currentStep 0.
-Update currentStep as you progress through each step.
-After completion, set status to "passed" or "failed" with notes and executionData.
+**MANDATORY: Use test-results-updater.js**
+\`\`\`javascript
+const updater = require('./public/js/test-results-updater.js');
+\`\`\`
 
-**Steps to execute using Playwright MCP:**
+**Steps (Total: ${tc.steps.length}):**
 ${tc.steps.map((s, i) => `${i + 1}. **${s.action}**: ${s.detail}`).join("\n")}
 
-**Prompts for each step:**
+**Prompts:**
 ${tc.prompts.map((p, i) => `${i + 1}. ${p}`).join("\n")}
 
 **Pass Criteria:**
 ${tc.passCriteria.map((c) => `- ${c}`).join("\n")}
 
-**BEFORE each step, update test-results.json:**
-\`\`\`json
-{
-  "lastUpdated": "2025-12-06T15:54:07.005Z",
-  "results": [{
-    "testId": "${tc.id}",
-    "status": "running",
-    "currentStep": 0,
-    "notes": "Step description...",
-    "executionData": {}
-  }]
-}
-\`\`\`
+**EXECUTION PROTOCOL:**
 
-**AFTER each step completion:**
-- Keep currentStep at same value
-- Update notes with completion details
-- Update lastUpdated
-- Then move to next step (increment currentStep before executing)
+1. **START:** \`updater.setTestRunning("${tc.id}", 0, "Test starting");\`
 
-**After test completion:**
-- Set status to "passed" or "failed"
-- Verify currentStep equals total number of steps
-- Add complete notes with observations
-- Include relevant executionData metrics
-- ✅ PASS if all criteria are met
-- ❌ FAIL if any criteria are not met (explain what failed)`;
+2. **FOR EACH STEP N (1-${tc.steps.length}):**
+   - BEFORE: \`updater.setTestRunning("${tc.id}", N, "Starting Step N");\`
+   - EXECUTE the step
+   - AFTER: \`updater.updateTestResult("${
+     tc.id
+   }", {currentStep: N, notes: "Completed Step N: details"});\`
+   - VERIFY return value is true before proceeding
+
+3. **SCREENSHOTS:** Save ALL to \`.playwright-mcp/\` directory (relative paths)
+
+4. **COMPLETE:**
+   - PASS: \`updater.setTestPassed("${tc.id}", ${
+    tc.steps.length
+  }, "Summary", {metrics});\`
+   - FAIL: \`updater.setTestFailed("${tc.id}", stepNum, "Reason", {error});\`
+
+**FORBIDDEN:**
+- ❌ Direct JSON editing
+- ❌ Skipping updater calls
+- ❌ Proceeding without verification
+- ❌ Screenshots outside .playwright-mcp/`;
 
   navigator.clipboard.writeText(fullPrompt).then(() => {
     showToast("All prompts copied! Paste in Copilot Agent Chat", "success");
@@ -509,8 +510,7 @@ function showToast(message, type = "") {
   setTimeout(() => toastEl.classList.remove("show"), 2500);
 }
 
-// Persistence
-const STORAGE_KEY = "playwright-mcp-test-results";
+// File-based persistence (via auto-polling)
 const BROADCAST_CHANNEL = "playwright-mcp-results";
 
 // BroadcastChannel for real-time updates from other tabs/windows
@@ -544,46 +544,6 @@ try {
   addLog("Real-time sync enabled (BroadcastChannel)", "info");
 } catch (e) {
   addLog("BroadcastChannel not supported", "info");
-}
-
-// Also listen for localStorage changes from other tabs
-window.addEventListener("storage", (event) => {
-  if (event.key === STORAGE_KEY && event.newValue) {
-    try {
-      const data = JSON.parse(event.newValue);
-      testResults = data.results;
-      addLog("📡 Results synced from another tab", "info");
-      updateStats();
-      renderTestList();
-      if (selectedTestIndex >= 0) renderTestDetails();
-    } catch (e) {}
-  }
-});
-
-function saveResults() {
-  const data = { results: testResults, timestamp: new Date().toISOString() };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  addLog("Results saved to localStorage", "success");
-  showToast("Results saved", "success");
-}
-
-function loadResults() {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    const data = JSON.parse(saved);
-    testResults = data.results;
-    addLog(
-      `Results loaded (saved: ${new Date(data.timestamp).toLocaleString()})`,
-      "success"
-    );
-    showToast("Results loaded", "success");
-    updateStats();
-    renderTestList();
-    if (selectedTestIndex >= 0) renderTestDetails();
-  } else {
-    showToast("No saved results found");
-    addLog("No saved results in localStorage", "info");
-  }
 }
 
 // Load results from test-results.json file (for Playwright MCP integration)
@@ -705,10 +665,6 @@ document.addEventListener("keydown", (e) => {
     resetTest();
     return;
   }
-  if (e.key.toLowerCase() === "s") {
-    saveResults();
-    return;
-  }
   if (e.key === "ArrowDown") {
     nextStep();
     return;
@@ -733,8 +689,6 @@ window.demoAPI = {
     }
   },
   addLog,
-  saveResults,
-  loadResults,
   reloadTestCases: loadTestCases,
   getResults: () => testResults,
   getTestCases: () => testCases,

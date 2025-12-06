@@ -63,15 +63,41 @@ function serveFile(res, filePath) {
  * Handle incoming HTTP requests
  */
 function handleRequest(req, res) {
-  // Only allow GET requests
+  // Parse URL and remove query string early
+  let urlPath = req.url.split("?")[0];
+
+  // Handle POST request to reset results
+  if (req.method === "POST" && urlPath === "/reset-results") {
+    let body = "";
+    req.on("data", (chunk) => {
+      body += chunk.toString();
+    });
+    req.on("end", () => {
+      try {
+        const data = JSON.parse(body);
+        const testResultsPath = path.join(PUBLIC_DIR, "test-results.json");
+        fs.writeFileSync(
+          testResultsPath,
+          JSON.stringify(data, null, 2),
+          "utf-8"
+        );
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true }));
+        console.log("✓ Test results reset");
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // Only allow GET requests for static files
   if (req.method !== "GET") {
     res.writeHead(405, { "Content-Type": "text/plain" });
     res.end("405 Method Not Allowed");
     return;
   }
-
-  // Parse URL and remove query string
-  let urlPath = req.url.split("?")[0];
 
   // Decode URL-encoded characters
   urlPath = decodeURIComponent(urlPath);
