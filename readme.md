@@ -103,6 +103,7 @@ updater.setTestPassed('TC-001', 5, 'All criteria met', {
 ```
 
 **Features:**
+
 - Atomic writes (temp file + rename) prevent corruption
 - Validates JSON syntax and status values before writing
 - Returns boolean for error handling
