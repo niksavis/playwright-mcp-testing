@@ -1,0 +1,14 @@
+{
+  "servers": {
+    "pw-mcp-testing": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser=chrome",
+        "--viewport-size=1280x720",
+        "--init-script=.vscode/focus-highlight.js"
+      ]
+    }
+  }
+}

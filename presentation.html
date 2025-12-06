@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MCP & Playwright: AI-Driven Browser Automation</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary: #6366f1;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .presentation { width: 100%; height: 100%; position: relative; }
+
+    .slide {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      padding: 60px;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .slide.active { display: flex; opacity: 1; }
+
+    h1 {
+      font-size: 56px;
+      font-weight: 700;
+      margin-bottom: 24px;
+      background: linear-gradient(135deg, var(--primary), var(--success));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    h2 { font-size: 44px; font-weight: 600; margin-bottom: 32px; }
+    h3 { font-size: 28px; font-weight: 600; margin-bottom: 16px; color: var(--primary); }
+    p, li { font-size: 22px; line-height: 1.7; color: var(--text-muted); margin-bottom: 12px; }
+    .lead { font-size: 26px; color: var(--text); }
+    .highlight { color: var(--primary); font-weight: 600; }
+    .success { color: var(--success); }
+    .center { text-align: center; }
+
+    ul, ol { margin-left: 32px; margin-bottom: 20px; }
+    li { margin-bottom: 10px; }
+    li::marker { color: var(--primary); }
+
+    pre {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      overflow-x: auto;
+      margin: 20px 0;
+    }
+
+    code {
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 16px;
+      color: #e2e8f0;
+    }
+
+    .code-inline {
+      background: var(--bg-card);
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 18px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+    }
+
+    .card h3 { font-size: 22px; margin-bottom: 12px; }
+    .card p { font-size: 18px; }
+
+    .title-slide { text-align: center; align-items: center; }
+    .title-slide h1 { font-size: 72px; margin-bottom: 28px; }
+    .title-slide .subtitle { font-size: 32px; color: var(--text-muted); margin-bottom: 48px; }
+
+    /* Architecture diagram */
+    .arch-diagram {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 24px;
+      margin: 40px 0;
+      flex-wrap: wrap;
+    }
+
+    .arch-box {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 36px;
+      text-align: center;
+      min-width: 200px;
+    }
+
+    .arch-box.host { border-color: var(--primary); }
+    .arch-box.server { border-color: var(--success); }
+    .arch-box.target { border-color: var(--warning); }
+
+    .arch-box .label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+    .arch-box .name { font-size: 22px; font-weight: 600; }
+    .arch-box .detail { font-size: 14px; color: var(--text-muted); margin-top: 8px; }
+
+    .arch-arrow { font-size: 36px; color: var(--text-muted); }
+
+    /* Comparison */
+    .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .comparison-col { background: var(--bg-card); border-radius: 16px; padding: 28px; }
+    .comparison-col.regular { border: 2px solid #64748b; }
+    .comparison-col.mcp { border: 2px solid var(--primary); }
+    .comparison-col h3 { font-size: 22px; margin-bottom: 20px; }
+    .comparison-col pre { font-size: 14px; margin: 16px 0; }
+    .comparison-col ul { font-size: 16px; margin-top: 20px; margin-left: 20px; }
+
+    /* Tool grid */
+    .tool-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; }
+    .tool-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .tool-item:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .tool-item .name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+    .tool-item .desc { font-size: 12px; color: var(--text-muted); }
+
+    /* Navigation */
+    .nav {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 12px;
+      z-index: 100;
+    }
+
+    .nav-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.2s;
+    }
+
+    .nav-btn:hover { background: var(--primary); border-color: var(--primary); }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .nav-btn.primary { background: var(--primary); border-color: var(--primary); }
+
+    .progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary), var(--success));
+      transition: width 0.3s ease;
+      z-index: 100;
+    }
+
+    .slide-counter {
+      position: fixed;
+      bottom: 30px;
+      right: 40px;
+      font-size: 16px;
+      color: var(--text-muted);
+      z-index: 100;
+    }
+
+    .keyboard-hints {
+      position: fixed;
+      bottom: 30px;
+      left: 40px;
+      font-size: 13px;
+      color: var(--text-muted);
+      z-index: 100;
+    }
+
+    kbd {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    /* Final slide CTA */
+    .cta-buttons {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-top: 40px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 32px;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .cta-btn.primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .cta-btn.secondary {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      color: var(--text);
+    }
+
+    .cta-btn:hover { transform: translateY(-2px); }
+    .cta-btn.primary:hover { background: #4f46e5; }
+    .cta-btn.secondary:hover { border-color: var(--primary); }
+
+    @media (max-width: 1200px) {
+      .tool-grid { grid-template-columns: repeat(3, 1fr); }
+      h1 { font-size: 48px; }
+      h2 { font-size: 36px; }
+      .slide { padding: 40px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="presentation">
+    <div class="progress" id="progress"></div>
+
+    <!-- Slide 1: Title -->
+    <section class="slide title-slide active" data-slide="1">
+      <h1>🎭 MCP & Playwright</h1>
+      <p class="subtitle">AI-Driven Browser Automation</p>
+      <p style="color: var(--text-muted); font-size: 20px;">A Testing Framework for Natural Language Web Automation</p>
+      <div style="margin-top: 48px;">
+        <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="54" stroke="url(#grad)" stroke-width="4"/>
+          <path d="M36 60 L52 76 L84 44" stroke="#10b981" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs>
+            <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#6366f1"/>
+              <stop offset="100%" style="stop-color:#10b981"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Slide 2: What is MCP? -->
+    <section class="slide" data-slide="2">
+      <h2>What is MCP?</h2>
+      <p class="lead" style="margin-bottom: 36px;">
+        <span class="highlight">Model Context Protocol</span> — An open standard for connecting AI applications to external tools and systems
+      </p>
+      
+      <div class="arch-diagram">
+        <div class="arch-box host">
+          <div class="label">MCP Host</div>
+          <div class="name">🤖 AI Application</div>
+          <div class="detail">VS Code + GitHub Copilot</div>
+        </div>
+        <div class="arch-arrow">⟷</div>
+        <div class="arch-box" style="border-color: var(--primary);">
+          <div class="label">Protocol</div>
+          <div class="name">📡 MCP</div>
+          <div class="detail">JSON-RPC 2.0</div>
+        </div>
+        <div class="arch-arrow">⟷</div>
+        <div class="arch-box server">
+          <div class="label">MCP Server</div>
+          <div class="name">🎭 Playwright</div>
+          <div class="detail">Browser Automation</div>
+        </div>
+        <div class="arch-arrow">⟷</div>
+        <div class="arch-box target">
+          <div class="label">Target</div>
+          <div class="name">🌐 Browser</div>
+          <div class="detail">Chrome / Firefox / Safari</div>
+        </div>
+      </div>
+
+      <p class="center" style="margin-top: 36px; font-size: 24px;">
+        Think of it like <span class="highlight">USB-C for AI</span> — one universal connector for any tool
+      </p>
+    </section>
+
+    <!-- Slide 3: How MCP Works -->
+    <section class="slide" data-slide="3">
+      <h2>How MCP Communicates</h2>
+      
+      <div class="grid-2">
+        <div>
+          <h3>Three Core Primitives</h3>
+          <div class="card" style="margin-bottom: 16px;">
+            <h3 style="color: var(--success);">🔧 Tools</h3>
+            <p>Actions the AI can execute</p>
+            <p style="font-size: 14px; color: var(--text-muted);">click, type, navigate, screenshot, etc.</p>
+          </div>
+          <div class="card" style="margin-bottom: 16px;">
+            <h3 style="color: var(--warning);">📄 Resources</h3>
+            <p>Data the AI can read</p>
+            <p style="font-size: 14px; color: var(--text-muted);">page content, accessibility tree, console logs</p>
+          </div>
+          <div class="card">
+            <h3 style="color: var(--primary);">💬 Prompts</h3>
+            <p>Reusable task templates</p>
+            <p style="font-size: 14px; color: var(--text-muted);">common interaction patterns</p>
+          </div>
+        </div>
+        
+        <div>
+          <h3>JSON-RPC Message Format</h3>
+          <pre><code>{
+  "jsonrpc": "2.0",
+  "method": "browser_click",
+  "params": {
+    "element": "Add to Cart button",
+    "ref": "e42"
+  },
+  "id": 1
+}</code></pre>
+          <div class="card" style="margin-top: 20px;">
+            <h3>Transport Options</h3>
+            <p><span class="highlight">Stdio</span> — Local servers (recommended)</p>
+            <p><span class="highlight">HTTP/SSE</span> — Remote/cloud deployments</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 4: Configuration -->
+    <section class="slide" data-slide="4">
+      <h2>Setup & Configuration</h2>
+      
+      <div class="grid-2">
+        <div>
+          <h3>1. Configure MCP Server</h3>
+          <p>Add to <code class="code-inline">.vscode/mcp.json</code>:</p>
+          <pre><code>{
+  "servers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser", "chrome"
+      ]
+    }
+  }
+}</code></pre>
+        </div>
+        
+        <div>
+          <h3>2. Start & Verify</h3>
+          <ol>
+            <li>Open Command Palette <kbd>Ctrl+Shift+P</kbd></li>
+            <li>Run <code class="code-inline">MCP: List Servers</code></li>
+            <li>Click ▶️ to start the server</li>
+            <li>Verify green "Running" status</li>
+          </ol>
+          
+          <div class="card" style="margin-top: 28px;">
+            <h3>3. Enable Agent Mode</h3>
+            <p>Open Copilot Chat → Enable <span class="highlight">Agent Mode</span></p>
+            <p style="font-size: 16px; margin-top: 8px;">Now you can control the browser with natural language!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 5: Playwright MCP Tools -->
+    <section class="slide" data-slide="5">
+      <h2>Playwright MCP Tools</h2>
+      
+      <div class="tool-grid">
+        <div class="tool-item"><div class="name">browser_navigate</div><div class="desc">Go to URL</div></div>
+        <div class="tool-item"><div class="name">browser_click</div><div class="desc">Click element</div></div>
+        <div class="tool-item"><div class="name">browser_type</div><div class="desc">Type text</div></div>
+        <div class="tool-item"><div class="name">browser_snapshot</div><div class="desc">Get accessibility tree</div></div>
+        <div class="tool-item"><div class="name">browser_hover</div><div class="desc">Hover over element</div></div>
+        <div class="tool-item"><div class="name">browser_press_key</div><div class="desc">Keyboard input</div></div>
+        <div class="tool-item"><div class="name">browser_select_option</div><div class="desc">Select from dropdown</div></div>
+        <div class="tool-item"><div class="name">browser_wait_for</div><div class="desc">Wait for condition</div></div>
+        <div class="tool-item"><div class="name">browser_screenshot</div><div class="desc">Capture image</div></div>
+        <div class="tool-item"><div class="name">browser_tabs</div><div class="desc">Manage browser tabs</div></div>
+        <div class="tool-item"><div class="name">browser_back</div><div class="desc">Navigate back</div></div>
+        <div class="tool-item"><div class="name">browser_close</div><div class="desc">Close browser</div></div>
+      </div>
+      
+      <p class="center" style="margin-top: 36px; font-size: 20px;">
+        The AI uses the <span class="highlight">accessibility tree</span> for semantic element selection — no CSS selectors needed!
+      </p>
+    </section>
+
+    <!-- Slide 6: MCP vs Regular Playwright -->
+    <section class="slide" data-slide="6">
+      <h2>MCP vs Traditional Playwright</h2>
+      
+      <div class="comparison">
+        <div class="comparison-col regular">
+          <h3>Traditional Playwright</h3>
+          <pre><code>const { chromium } = require('playwright');
+const browser = await chromium.launch();
+const page = await browser.newPage();
+
+await page.goto('https://example.com');
+await page.click('button.cookie-accept');
+await page.click('[data-testid="product"]');
+await browser.close();</code></pre>
+          <ul>
+            <li>Requires programming knowledge</li>
+            <li>CSS/XPath selectors needed</li>
+            <li>Deterministic, brittle scripts</li>
+            <li>Best for CI/CD pipelines</li>
+          </ul>
+        </div>
+        
+        <div class="comparison-col mcp">
+          <h3 style="color: var(--primary);">Playwright MCP</h3>
+          <pre><code>// Natural language in Copilot Chat:
+
+"Navigate to example.com"
+
+"Accept all cookies"
+
+"Click on the product card"
+
+"Close the browser"</code></pre>
+          <ul>
+            <li class="success">Natural language commands</li>
+            <li class="success">Semantic element selection</li>
+            <li class="success">AI-adaptive to UI changes</li>
+            <li class="success">Best for exploration & manual testing</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slide 7: Get Started -->
+    <section class="slide title-slide" data-slide="7">
+      <h1>Ready to Test?</h1>
+      <p class="subtitle">Open the Dashboard to start running test cases</p>
+      
+      <div class="cta-buttons">
+        <a href="dashboard.html" class="cta-btn primary">
+          🚀 Open Dashboard
+        </a>
+        <a href="test-cases.md" class="cta-btn secondary" target="_blank">
+          📋 View Test Cases
+        </a>
+      </div>
+      
+      <div style="margin-top: 48px; color: var(--text-muted); font-size: 16px;">
+        <p>Keyboard shortcuts on Dashboard: <kbd>1-5</kbd> Select Test &nbsp;|&nbsp; <kbd>P</kbd> Pass &nbsp;|&nbsp; <kbd>F</kbd> Fail &nbsp;|&nbsp; <kbd>R</kbd> Reset</p>
+      </div>
+    </section>
+
+    <!-- Navigation -->
+    <nav class="nav">
+      <button class="nav-btn" id="prevBtn" onclick="prevSlide()">← Previous</button>
+      <button class="nav-btn" id="nextBtn" onclick="nextSlide()">Next →</button>
+    </nav>
+
+    <div class="slide-counter">
+      <span id="currentSlide">1</span> / <span id="totalSlides">7</span>
+    </div>
+
+    <div class="keyboard-hints">
+      <kbd>←</kbd> <kbd>→</kbd> or <kbd>Space</kbd> to navigate
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = document.querySelectorAll('.slide').length;
+    document.getElementById('totalSlides').textContent = totalSlides;
+
+    function showSlide(n) {
+      const slides = document.querySelectorAll('.slide');
+      if (n < 1) n = 1;
+      if (n > totalSlides) n = totalSlides;
+      currentSlide = n;
+      
+      slides.forEach(s => s.classList.remove('active'));
+      slides[currentSlide - 1].classList.add('active');
+      
+      document.getElementById('currentSlide').textContent = currentSlide;
+      document.getElementById('progress').style.width = (currentSlide / totalSlides * 100) + '%';
+      document.getElementById('prevBtn').disabled = currentSlide === 1;
+      document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+      window.location.hash = 'slide-' + currentSlide;
+    }
+
+    function nextSlide() { showSlide(currentSlide + 1); }
+    function prevSlide() { showSlide(currentSlide - 1); }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { showSlide(1); }
+      else if (e.key === 'End') { showSlide(totalSlides); }
+    });
+
+    function handleHash() {
+      const match = window.location.hash.match(/slide-(\d+)/);
+      if (match) showSlide(parseInt(match[1]));
+    }
+
+    window.addEventListener('load', () => { handleHash(); if (!window.location.hash) showSlide(1); });
+    window.addEventListener('hashchange', handleHash);
+
+    // Touch support
+    let touchStartX = 0;
+    document.addEventListener('touchstart', e => touchStartX = e.changedTouches[0].screenX);
+    document.addEventListener('touchend', e => {
+      const diff = touchStartX - e.changedTouches[0].screenX;
+      if (Math.abs(diff) > 50) diff > 0 ? nextSlide() : prevSlide();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+/**
+ * Simple static file server for the Playwright MCP presentation
+ * No external dependencies - uses only Node.js built-in modules
+ */
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+
+const PORT = process.env.PORT || 3000;
+const PRESENTATION_DIR = path.join(__dirname, "presentation");
+
+// MIME types for common file extensions
+const MIME_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "application/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".gif": "image/gif",
+  ".ico": "image/x-icon",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+  ".ttf": "font/ttf",
+  ".md": "text/markdown; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+};
+
+/**
+ * Get MIME type for a file extension
+ */
+function getMimeType(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  return MIME_TYPES[ext] || "application/octet-stream";
+}
+
+/**
+ * Serve a static file
+ */
+function serveFile(res, filePath) {
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      if (err.code === "ENOENT") {
+        res.writeHead(404, { "Content-Type": "text/plain" });
+        res.end("404 Not Found");
+      } else {
+        res.writeHead(500, { "Content-Type": "text/plain" });
+        res.end("500 Internal Server Error");
+      }
+      return;
+    }
+
+    const mimeType = getMimeType(filePath);
+    res.writeHead(200, { "Content-Type": mimeType });
+    res.end(data);
+  });
+}
+
+/**
+ * Handle incoming HTTP requests
+ */
+function handleRequest(req, res) {
+  // Only allow GET requests
+  if (req.method !== "GET") {
+    res.writeHead(405, { "Content-Type": "text/plain" });
+    res.end("405 Method Not Allowed");
+    return;
+  }
+
+  // Parse URL and remove query string
+  let urlPath = req.url.split("?")[0];
+
+  // Decode URL-encoded characters
+  urlPath = decodeURIComponent(urlPath);
+
+  // Default to index.html for root path
+  if (urlPath === "/" || urlPath === "") {
+    urlPath = "/index.html";
+  }
+
+  // Security: prevent directory traversal attacks
+  const normalizedPath = path.normalize(urlPath);
+  if (normalizedPath.includes("..")) {
+    res.writeHead(403, { "Content-Type": "text/plain" });
+    res.end("403 Forbidden");
+    return;
+  }
+
+  // Construct full file path
+  const filePath = path.join(PRESENTATION_DIR, normalizedPath);
+
+  // Check if file exists and serve it
+  fs.stat(filePath, (err, stats) => {
+    if (err) {
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      res.end("404 Not Found");
+      return;
+    }
+
+    if (stats.isDirectory()) {
+      // Try to serve index.html from the directory
+      const indexPath = path.join(filePath, "index.html");
+      serveFile(res, indexPath);
+    } else {
+      serveFile(res, filePath);
+    }
+  });
+}
+
+// Create and start the server
+const server = http.createServer(handleRequest);
+
+server.listen(PORT, () => {
+  console.log("");
+  console.log("╔════════════════════════════════════════════════════════════╗");
+  console.log("║                                                            ║");
+  console.log("║   🎭 Playwright MCP Presentation Server                    ║");
+  console.log("║                                                            ║");
+  console.log(
+    `║   Server running at: http://localhost:${PORT}                 ║`
+  );
+  console.log("║                                                            ║");
+  console.log("║   Press Ctrl+C to stop the server                          ║");
+  console.log("║                                                            ║");
+  console.log("╚════════════════════════════════════════════════════════════╝");
+  console.log("");
+});
+
+// Handle server errors
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(`Error: Port ${PORT} is already in use.`);
+    console.error(`Try setting a different port: PORT=3001 node server.js`);
+  } else {
+    console.error("Server error:", err);
+  }
+  process.exit(1);
+});
+
+// Graceful shutdown
+process.on("SIGINT", () => {
+  console.log("\nShutting down server...");
+  server.close(() => {
+    console.log("Server stopped.");
+    process.exit(0);
+  });
+});

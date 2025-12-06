@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "version": "1.0",
+    "description": "Test cases for Playwright MCP testing. Add your own test cases to this file.",
+    "exampleSite": "https://www.drei.at"
+  },
+  "testCases": [
+    {
+      "id": "TC-001",
+      "title": "Keyboard Navigation Accessibility Audit",
+      "category": "Accessibility",
+      "priority": "High",
+      "objective": "Verify keyboard-only navigation to the search functionality. This tests WCAG compliance and demonstrates how MCP handles sequential keyboard interactions.",
+      "prerequisites": ["Fresh browser session", "No cached state"],
+      "steps": [
+        { "action": "Navigate", "detail": "Open https://www.drei.at" },
+        {
+          "action": "Press Tab",
+          "detail": "Count tabs required to reach the Search box"
+        },
+        {
+          "action": "Verify Focus",
+          "detail": "Confirm search input receives visible focus"
+        },
+        {
+          "action": "Record Count",
+          "detail": "Document the exact number of Tab presses"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at",
+        "Press Tab and count how many times needed to reach the Search box",
+        "What is the final tab count?"
+      ],
+      "passCriteria": [
+        "Search box is reachable via Tab key only",
+        "Focus indicator is visible",
+        "Tab order is logical"
+      ],
+      "notes": "Expected ~86 tab presses to reach Search (may vary with page updates)"
+    },
+    {
+      "id": "TC-002",
+      "title": "Cookie Consent Banner Interaction",
+      "category": "UI Interaction",
+      "priority": "High",
+      "objective": "Test the cookie consent flow that appears on first visit. Demonstrates MCP's ability to identify and interact with modal dialogs and consent mechanisms.",
+      "prerequisites": [
+        "Fresh browser session (clear cookies)",
+        "First visit to domain"
+      ],
+      "steps": [
+        {
+          "action": "Navigate",
+          "detail": "Open https://www.drei.at in fresh session"
+        },
+        {
+          "action": "Identify Banner",
+          "detail": "Locate the cookie consent dialog"
+        },
+        {
+          "action": "Accept Cookies",
+          "detail": "Click the accept/agree button"
+        },
+        {
+          "action": "Verify Dismissed",
+          "detail": "Confirm banner is no longer visible"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at",
+        "Find and describe the cookie consent banner",
+        "Click to accept all cookies",
+        "Verify the banner has been dismissed"
+      ],
+      "passCriteria": [
+        "Banner is detected automatically",
+        "Accept action completes successfully",
+        "Banner does not reappear on same session"
+      ]
+    },
+    {
+      "id": "TC-003",
+      "title": "Search Performance Benchmark",
+      "category": "Performance",
+      "priority": "Medium",
+      "objective": "Measure response time for search functionality. Tests how quickly the site responds to user input and demonstrates MCP timing capabilities.",
+      "prerequisites": ["Page fully loaded", "Cookie consent handled"],
+      "steps": [
+        { "action": "Navigate", "detail": "Open https://www.drei.at" },
+        { "action": "Open Search", "detail": "Activate the search interface" },
+        {
+          "action": "Enter Query",
+          "detail": "Type 'tarife' (German for rates/plans)"
+        },
+        {
+          "action": "Measure Response",
+          "detail": "Record time until results appear"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at",
+        "Click on the search icon or field",
+        "Type 'tarife' and measure how long until results appear"
+      ],
+      "passCriteria": [
+        "Search results appear within 3 seconds",
+        "Results are relevant to query",
+        "No errors during search"
+      ]
+    },
+    {
+      "id": "TC-004",
+      "title": "Mobile Plan Configuration Form",
+      "category": "Form Validation",
+      "priority": "Medium",
+      "objective": "Navigate through a multi-step product configuration form. Tests complex form interactions, dropdowns, and state management.",
+      "prerequisites": [
+        "Site navigation working",
+        "User can reach product pages"
+      ],
+      "steps": [
+        { "action": "Navigate", "detail": "Go to mobile plans section" },
+        { "action": "Select Plan", "detail": "Choose a mobile phone plan" },
+        {
+          "action": "Configure Options",
+          "detail": "Select data amount, contract length"
+        },
+        {
+          "action": "Validate Form",
+          "detail": "Check for proper validation feedback"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at",
+        "Find and go to mobile phone plans (Handytarife)",
+        "Select any plan and describe the configuration options available"
+      ],
+      "passCriteria": [
+        "Plan selection is possible",
+        "Configuration options are interactive",
+        "Selections persist during configuration"
+      ]
+    },
+    {
+      "id": "TC-005",
+      "title": "End-to-End Shopping Cart Flow",
+      "category": "E2E Workflow",
+      "priority": "High",
+      "objective": "Complete a full product selection workflow without purchase. Tests the entire user journey from browsing to cart addition.",
+      "prerequisites": [
+        "Fresh or known session state",
+        "Cookie consent handled"
+      ],
+      "steps": [
+        { "action": "Navigate", "detail": "Open https://www.drei.at" },
+        {
+          "action": "Find Products",
+          "detail": "Navigate to devices/phones section"
+        },
+        { "action": "Select Product", "detail": "Choose any available phone" },
+        { "action": "Add to Cart", "detail": "Add product to shopping cart" },
+        {
+          "action": "View Cart",
+          "detail": "Open cart and verify item is listed"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at",
+        "Go to the phones/devices section",
+        "Select any smartphone",
+        "Add it to the cart",
+        "Open the cart and verify the item appears"
+      ],
+      "passCriteria": [
+        "Product can be selected",
+        "Add to cart succeeds",
+        "Cart shows correct item",
+        "Price is displayed"
+      ]
+    }
+  ]
+}
