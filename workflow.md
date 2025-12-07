@@ -412,7 +412,6 @@ Each test tracks independently in `test-results.json`.
 - Modify `test-results.json` manually
 - Edit `test-cases.json` while tests are running
 - Run tests without starting MCP server
-- Save screenshots outside `.playwright-mcp/` directory
 
 ---
 

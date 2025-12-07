@@ -7,7 +7,60 @@
 3. **Use `mcp_pw-mcp-testin_browser_run_code` for loops** (Tab presses, waits, etc.)
 4. **Use MCP Playwright browser actions ONLY** (navigate, click, snapshot, run_code, etc.)
 5. **Complete each step sequentially** (API beginStep → MCP actions → API completeStep)
-6. **Save all screenshots to `.playwright-mcp/` directory only**
+
+## Screenshot Naming Convention
+
+**CRITICAL:** When taking screenshots, use ONLY the filename (no path prefix). The `--output-dir=.playwright-mcp` setting handles the directory.
+
+### Format: `TC-{TestID}-Step-{StepNum}-{Description}.png`
+
+**Examples:**
+
+- `TC-001-Step-2-Search-Results.png`
+- `TC-002-Step-3-Verify-Focus-Indicator.png`
+- `TC-003-Step-1-Homepage-Loaded.png`
+
+**Rules:**
+
+- Use hyphens to separate words in description
+- Keep description concise (2-4 words)
+- Use PascalCase or kebab-case for description
+- NO path prefix (not `.playwright-mcp/filename.png`, just `filename.png`)
+
+```javascript
+// ✅ CORRECT - filename only
+(await mcp_pw) -
+  mcp -
+  testin_browser_take_screenshot({
+    filename: "TC-002-Step-3-Verify-Focus-Indicator.png",
+  });
+
+// ❌ WRONG - includes path (creates nested folders)
+(await mcp_pw) -
+  mcp -
+  testin_browser_take_screenshot({
+    filename: ".playwright-mcp/TC-002-Step-3-Verify-Focus-Indicator.png",
+  });
+```
+
+### Recording Screenshots in Test Results
+
+Include screenshot paths in the `data` object when completing steps or marking tests passed:
+
+```javascript
+await page.request.post("http://localhost:3000/api/test-executor", {
+  data: {
+    action: "pass",
+    testId: "TC-002",
+    stepNum: 4,
+    summary: "Test completed successfully",
+    data: {
+      tabCount: 85,
+      screenshots: ["TC-002-Step-3-Verify-Focus-Indicator.png"],
+    },
+  },
+});
+```
 
 ## Test Execution Pattern
 
@@ -24,7 +77,6 @@
   mcp -
   testin_browser_run_code({
     code: `
-    // ✅ CORRECT: Use page.request.post (bypasses CORS)
     await page.request.post('http://localhost:3000/api/test-executor', {
       data: { action: 'start', testId: 'TC-001' }
     });
@@ -95,8 +147,6 @@
 
 ## Test Executor API
 
-**IMPORTANT:** Due to CORS restrictions when testing external websites, the browser-based `TestExecutor` helper cannot be used directly. Instead, use Playwright's `page.request` API.
-
 ### API Endpoint: `http://localhost:3000/api/test-executor`
 
 **Method:** POST with JSON body containing `{ action, ...params }`
@@ -152,28 +202,6 @@ await page.request.post("http://localhost:3000/api/test-executor", {
 });
 ```
 
-### Why Use page.request Instead of Browser Fetch?
-
-❌ **DOES NOT WORK** (CORS error when page is on external domain):
-
-```javascript
-await page.evaluate(async () => {
-  // Browser context cannot fetch localhost from external sites
-  await fetch("http://localhost:3000/api/test-executor", {
-    method: "POST",
-    body: JSON.stringify({ action: "start", testId: "TC-001" }),
-  }); // ❌ Fails with CORS error
-});
-```
-
-✅ **WORKS** (Playwright request bypasses CORS):
-
-```javascript
-await page.request.post("http://localhost:3000/api/test-executor", {
-  data: { action: "start", testId: "TC-001" },
-});
-```
-
 ## Step Tracking
 
 - Steps are **1-based**: Step 1 = 1, Step 2 = 2, etc.
@@ -185,51 +213,34 @@ await page.request.post("http://localhost:3000/api/test-executor", {
 
 - `public/test-cases.json` → **READ ONLY** (never modify)
 - `public/test-results.json` → **AUTO-UPDATED** (never edit directly)
-- Screenshots → **`.playwright-mcp/filename.png`** (never save elsewhere)
 
-## Handling Repetitive Actions (Loops)
-
-For repetitive actions like pressing Tab 85 times:
+## Example: Repetitive Tab Key Presses
 
 ```javascript
-// ✅ CORRECT: Use browser_run_code with Playwright loop
 (await mcp_pw) -
   mcp -
   testin_browser_run_code({
     code: `
-    let count = 0;
-    while (count < 100) {
+    let tabCount = 0;
+    while (tabCount < 100) {
       await page.keyboard.press('Tab');
       await page.waitForTimeout(200);
-      count++;
+      tabCount++;
       const focused = await page.evaluate(() => 
-        document.activeElement?.getAttribute('placeholder')
+        document.activeElement?.placeholder || document.activeElement?.tagName
       );
-      if (focused?.includes('Search')) break;
+      if (focused?.toLowerCase().includes('search') || focused?.toLowerCase().includes('such')) break;
     }
-    console.log('Total tabs:', count);
+    console.log('Tab presses to reach target:', tabCount);
   `,
   });
 ```
 
-❌ **NEVER** press Tab 85 times individually
-❌ **NEVER** use `run_in_terminal` with node commands
+## Critical Rules
 
-## What NOT to Do
-
-❌ Run ANY terminal commands: `run_in_terminal` is FORBIDDEN  
-❌ Individual actions in loops (use `browser_run_code` instead)  
-❌ Edit JSON files directly  
-❌ Skip steps or execute out of order  
-❌ Save screenshots outside `.playwright-mcp/`  
-❌ Use browser `fetch()` or `page.evaluate()` to call localhost API - causes CORS errors
-
-## What TO Do
-
-✅ Use `page.request.post()` for all API calls (bypasses CORS)  
-✅ Use `browser_run_code` for Playwright loops and complex logic  
-✅ Use MCP browser actions (navigate, click, snapshot, type, etc.)  
-✅ Navigate to the test URL BEFORE making API calls  
-✅ Complete steps sequentially (beginStep → MCP actions → completeStep)  
-✅ Let test-executor handle all JSON updates automatically  
-✅ Use `page.evaluate()` only for inspecting page elements, not API calls
+1. **NEVER use run_in_terminal** - No terminal commands!
+2. **Use page.request.post()** for API calls (NOT browser fetch - CORS!)
+3. **For loops/repetitive actions:** Use `mcp_pw-mcp-testin_browser_run_code`
+4. **Pattern:** beginStep → MCP actions → completeStep (sequential)
+5. **Screenshots:** Save to `.playwright-mcp/` directory only
+6. **Use MCP actions:** navigate, click, snapshot, type, hover, run_code, etc.

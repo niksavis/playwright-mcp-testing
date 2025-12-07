@@ -7,7 +7,9 @@
         "@playwright/mcp@latest",
         "--browser=chrome",
         "--viewport-size=1366x768",
-        "--init-script=.vscode/focus-highlight.js"
+        "--init-script=.vscode/focus-highlight.js",
+        "--output-dir=.playwright-mcp",
+        "--timeout-action=10000"
       ]
     }
   }

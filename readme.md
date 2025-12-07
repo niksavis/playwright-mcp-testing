@@ -3,76 +3,53 @@
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Node](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)
 
-AI-powered browser automation testing with real-time monitoring. Define tests in JSON, execute with GitHub Copilot, watch results live.
+Test websites using AI. Define what to test in plain language, let GitHub Copilot do the clicking, and watch results update live.
 
-## What is This?
+## What You'll Need
 
-A testing framework that combines:
-
-- **Playwright MCP** - Browser automation via Model Context Protocol
-- **GitHub Copilot Agent Mode** - AI executes tests from natural language prompts
-- **Real-time Dashboard** - Live monitoring of test execution and results
-
-Write test cases in JSON, let AI agents handle the browser automation, watch results update in real-time. No traditional test code required.
+- **Node.js 18+** — [Download here](https://nodejs.org/)
+- **VS Code** with GitHub Copilot subscription
+- **Playwright MCP extension** configured in VS Code
 
 ## Quick Start
 
-```bash
-npm start  # Opens dashboard at http://localhost:3000
-```
+1. **Install and start the server:**
 
-**5-Step Workflow:**
+   ```bash
+   npm install
+   npm start
+   ```
 
-1. Add test to `public/test-cases.json`
-2. Click test in dashboard
-3. Copy prompts
-4. Paste in GitHub Copilot (Agent Mode)
-5. Watch live results
+2. **Open the dashboard:** <http://localhost:3000>
 
-**📘 Complete Guide:** [workflow.md](./workflow.md)
+3. **Select a test** and click "Copy All Prompts"
 
-## Dashboard Features
+4. **Open GitHub Copilot Chat** in VS Code (enable Agent Mode)
 
-- Real-time status updates (2-second polling)
-- Keyboard shortcuts (1-5 for tests, P/F/R for actions)
-- Copy all prompts for agent execution
-- Save/Load results to localStorage
-- Live activity log
+5. **Paste the prompts** and press Enter
 
-## Example Test
+6. **Watch the dashboard** — results update automatically as the AI runs your test
 
-```json
-{
-  "id": "TC-001",
-  "title": "Keyboard Navigation Test",
-  "steps": [
-    { "action": "Navigate", "detail": "Open website" },
-    { "action": "Test Tab Keys", "detail": "Press Tab repeatedly" },
-    { "action": "Verify", "detail": "Check focus indicators" }
-  ],
-  "prompts": [
-    "Navigate to https://example.com",
-    "Press Tab key and count until focus returns to start",
-    "Verify focus indicators are visible per WCAG AAA"
-  ]
-}
-```
+## What's Next?
 
-Add this to `test-cases.json`, refresh dashboard, and execute via Copilot.
+- **[workflow.md](./workflow.md)** — Step-by-step guide with examples
+- **[architecture.md](./architecture.md)** — Technical details for developers
 
-## For AI Agents
+## Project Files
 
-**Agent instructions:** See [.github/copilot-instructions.md](.github/copilot-instructions.md)
+| File                       | Purpose                                        |
+| -------------------------- | ---------------------------------------------- |
+| `public/test-cases.json`   | Your test definitions (edit this to add tests) |
+| `public/test-results.json` | Results (updated automatically)                |
+| `public/dashboard.html`    | The web dashboard                              |
 
-**Execution pattern:**
+## Adding Your Own Tests
 
-```javascript
-const { startTest } = require('./test-executor.js');
-const test = startTest('TC-001');
+Edit `public/test-cases.json` to add tests. Each test needs:
 
-test.beginStep(1, 'Navigate');
-// ... MCP browser actions ...
-test.completeStep('Navigation completed');
+- An ID (e.g., `TC-001`)
+- A title
+- Steps describing what to do
+- Prompts telling the AI how to do it
 
-test.pass('Test completed', { metrics: 'data' });
-```
+See [workflow.md](./workflow.md) for a complete example.

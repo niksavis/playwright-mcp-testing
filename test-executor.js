@@ -83,7 +83,7 @@ class TestExecutor {
   /**
    * Mark entire test as passed
    * @param {string} summary - Overall summary
-   * @param {Object} data - Execution metrics
+   * @param {Object} data - Execution metrics (e.g., { tabCount: 85, screenshots: ['TC-002-Step-3-Focus.png'] })
    */
   pass(summary, data = {}) {
     updater.setTestPassed(this.testId, this.totalSteps, summary, data);
@@ -94,7 +94,7 @@ class TestExecutor {
   /**
    * Mark test as failed
    * @param {string} reason - Why it failed
-   * @param {Object} data - Error data
+   * @param {Object} data - Error data (e.g., { error: 'message', screenshots: ['TC-002-Step-2-Error.png'] })
    */
   fail(reason, data = {}) {
     updater.setTestFailed(this.testId, this.currentStep, reason, data);
