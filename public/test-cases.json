@@ -1,202 +1,293 @@
 {
   "meta": {
-    "version": "1.0",
-    "description": "Test cases for Playwright MCP testing. Add your own test cases to this file.",
+    "version": "1.2",
+    "description": "Test cases for Playwright MCP testing. These tests are designed to leverage the AI agent's ability to understand and adapt to UI changes.",
     "exampleSite": "https://www.drei.at"
   },
   "testCases": [
     {
       "id": "TC-001",
-      "title": "Keyboard Navigation Accessibility Audit",
-      "category": "Accessibility",
-      "priority": "High",
-      "objective": "Verify keyboard-only navigation to the search functionality. This tests WCAG compliance and demonstrates how MCP handles sequential keyboard interactions.",
-      "prerequisites": ["Fresh browser session", "No cached state"],
-      "steps": [
-        { "action": "Navigate", "detail": "Open https://www.drei.at" },
-        {
-          "action": "Press Tab",
-          "detail": "Press Tab key repeatedly with 200ms delay, counting each press until focus reaches the search box"
-        },
-        {
-          "action": "Verify Focus",
-          "detail": "Confirm search input has visible focus indicator (outline or highlight)"
-        },
-        {
-          "action": "Record Count",
-          "detail": "Document the exact number of Tab presses required"
-        }
-      ],
-      "prompts": [
-        "Navigate to https://www.drei.at and wait for page to fully load",
-        "Press the Tab key repeatedly with 200ms delay between each press. Count each tab press and stop when focus reaches the search input field. Report the total count.",
-        "Verify that the search box has a visible focus indicator and the focus is correctly on the search input element"
-      ],
-      "passCriteria": [
-        "Search box is reachable via Tab key only",
-        "Focus indicator is visible",
-        "Tab order is logical"
-      ],
-      "notes": "Tab count may vary with page updates. Test executes with delay per tab for visual feedback."
-    },
-    {
-      "id": "TC-002",
       "title": "Cookie Consent Banner Interaction",
       "category": "UI Interaction",
       "priority": "High",
       "objective": "Test the cookie consent flow that appears on first visit. Demonstrates MCP's ability to identify and interact with modal dialogs and consent mechanisms.",
       "prerequisites": [
-        "Fresh browser session (clear cookies)",
-        "First visit to domain"
+        "Clear browser cookies and cache before test",
+        "First visit to domain after clearing data"
       ],
       "steps": [
         {
-          "action": "Navigate",
-          "detail": "Open https://www.drei.at in fresh session"
+          "action": "Clear browser data",
+          "detail": "Clear cookies and cache to ensure fresh session"
         },
         {
-          "action": "Identify Banner",
-          "detail": "Locate the cookie consent dialog and describe its contents"
+          "action": "Navigate to site",
+          "detail": "Open https://www.drei.at in a fresh browser session"
         },
         {
-          "action": "Accept Cookies",
-          "detail": "Click the accept/agree button to dismiss the banner"
+          "action": "Identify cookie banner",
+          "detail": "Locate and describe the cookie consent dialog"
         },
         {
-          "action": "Verify Dismissed",
-          "detail": "Confirm banner is no longer visible on the page"
+          "action": "Accept cookies",
+          "detail": "Click the accept button to dismiss the banner"
+        },
+        {
+          "action": "Verify banner dismissed",
+          "detail": "Confirm the cookie banner is no longer visible"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at in a fresh browser session and wait for the page to load completely",
-        "Identify and describe the cookie consent banner - what text does it contain and what buttons are available?",
-        "Click the button to accept all cookies (look for 'Akzeptieren', 'Accept', 'Alle akzeptieren' or similar)",
-        "Verify the cookie consent banner has been dismissed and is no longer visible on the page"
+        "Clear browser cookies and cache to ensure a fresh session. Then navigate to https://www.drei.at and wait for the page to fully load.",
+        "Look for a cookie consent banner/dialog. Describe what text and buttons it contains. If no banner appears, the cookies may already be accepted.",
+        "Click the button to accept cookies. Look for buttons labeled 'Akzeptieren', 'Alle akzeptieren', 'Zustimmen', or 'Accept'.",
+        "Take a snapshot and verify the cookie consent banner is no longer visible on the page."
       ],
       "passCriteria": [
-        "Banner is detected automatically",
+        "Banner is detected on first visit",
         "Accept action completes successfully",
-        "Banner does not reappear on same session"
+        "Banner is dismissed after acceptance"
       ],
-      "notes": "Cookie banner text and buttons may be in German. Common accept buttons: 'Akzeptieren', 'Alle akzeptieren', 'Accept all'."
+      "notes": "Cookie banner text and buttons are in German. If no banner appears, cookies may already be accepted from a previous session."
+    },
+    {
+      "id": "TC-002",
+      "title": "Keyboard Navigation Accessibility Audit",
+      "category": "Accessibility",
+      "priority": "High",
+      "objective": "Verify keyboard-only navigation to the search functionality. This tests WCAG compliance and demonstrates how MCP handles sequential keyboard interactions.",
+      "prerequisites": ["Page fully loaded", "Cookie consent handled"],
+      "steps": [
+        {
+          "action": "Navigate to site",
+          "detail": "Open https://www.drei.at"
+        },
+        {
+          "action": "Tab to search field",
+          "detail": "Press Tab key repeatedly until focus reaches a search input field"
+        },
+        {
+          "action": "Verify focus indicator",
+          "detail": "Confirm the focused element has a visible focus indicator"
+        },
+        {
+          "action": "Record tab count",
+          "detail": "Document the total number of Tab presses required"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at and wait for the page to fully load. Handle any cookie consent if present.",
+        "Press Tab key repeatedly with 200ms delay between presses. Count each press. Stop when focus reaches a search input field (look for inputs with placeholder containing 'Such', 'Search', or type='search'). Use a loop with maximum 100 iterations. Track which elements receive focus along the way.",
+        "Verify the search input has a visible focus indicator (outline, border, glow, or color change). Take a snapshot to confirm the focus state is visible. Note if the focus indicator meets accessibility standards (clearly visible).",
+        "Report: 1) The exact number of Tab presses to reach search, 2) Whether focus indicators were visible throughout, 3) Any interactive elements that were skipped or not focusable."
+      ],
+      "passCriteria": [
+        "Search field is reachable via Tab key only",
+        "Focus indicator is visible when focused",
+        "Tab count is documented",
+        "All interactive elements in the path are focusable"
+      ],
+      "notes": "This test evaluates WCAG 2.4.7 (Focus Visible). The agent should note any accessibility issues encountered during tabbing, such as missing focus indicators or trapped focus."
     },
     {
       "id": "TC-003",
-      "title": "Search Performance Benchmark",
-      "category": "Performance",
+      "title": "Search Functionality Test",
+      "category": "Functionality",
       "priority": "Medium",
-      "objective": "Measure response time for search functionality. Tests how quickly the site responds to user input and demonstrates MCP timing capabilities.",
+      "objective": "Test the complete search workflow: input, suggestions, and results. Demonstrates form input, dynamic content handling, and search result verification.",
       "prerequisites": ["Page fully loaded", "Cookie consent handled"],
       "steps": [
-        { "action": "Navigate", "detail": "Open https://www.drei.at" },
         {
-          "action": "Open Search",
-          "detail": "Click on search icon to activate the search interface"
+          "action": "Navigate to site",
+          "detail": "Open https://www.drei.at"
         },
         {
-          "action": "Enter Query",
-          "detail": "Type 'tarife' and observe results appearing"
+          "action": "Locate and focus search",
+          "detail": "Find the search input and click to focus it"
         },
         {
-          "action": "Measure Response",
-          "detail": "Record approximate time from typing to results display"
+          "action": "Enter search query",
+          "detail": "Type a relevant search term and observe suggestions"
+        },
+        {
+          "action": "Execute search and verify results",
+          "detail": "Submit the search and verify results page loads with relevant content"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at and handle any cookie consent banner by accepting cookies",
-        "Find and click the search icon (magnifying glass) to open the search interface",
-        "Type 'tarife' in the search field and observe how quickly search results or suggestions appear. Report the approximate response time and describe the results shown."
+        "Navigate to https://www.drei.at and wait for the page to fully load. Handle any cookie consent by accepting.",
+        "Find a search input field on the page (may be in header, may require clicking a search icon first). Click to focus it. If search is hidden behind an icon, click the icon first.",
+        "Type 'iPhone' in the search field. Wait briefly for autocomplete suggestions to appear. Describe what suggestions are shown (if any).",
+        "Submit the search by pressing Enter or clicking a search button. Verify the results page loads and displays relevant products or content related to 'iPhone'. Take a snapshot and describe: How many results? Are they relevant?"
       ],
       "passCriteria": [
-        "Search results appear within 3 seconds",
-        "Results are relevant to query",
-        "No errors during search"
+        "Search input is found and accepts text",
+        "Autocomplete suggestions appear (if feature exists)",
+        "Search can be submitted",
+        "Results page shows relevant content"
       ],
-      "notes": "'Tarife' means 'rates/plans' in German. Search may show autocomplete suggestions or full results page."
+      "notes": "Using 'iPhone' as search term since it's universally understood. The agent should adapt if the search UI requires clicking an icon first or has a different interaction pattern."
     },
     {
       "id": "TC-004",
-      "title": "Mobile Plan Configuration Form",
-      "category": "Form Validation",
+      "title": "Product Category Navigation",
+      "category": "Navigation",
       "priority": "Medium",
-      "objective": "Navigate through a multi-step product configuration form. Tests complex form interactions, dropdowns, and state management.",
-      "prerequisites": [
-        "Site navigation working",
-        "User can reach product pages"
-      ],
+      "objective": "Navigate through the main menu to find smartphone products with plans. Tests navigation menu interaction and the AI agent's ability to adapt to menu structure changes.",
+      "prerequisites": ["Page fully loaded", "Cookie consent handled"],
       "steps": [
         {
-          "action": "Navigate",
-          "detail": "Go to mobile plans section via main navigation"
+          "action": "Navigate to site",
+          "detail": "Open https://www.drei.at"
         },
         {
-          "action": "Select Plan",
-          "detail": "Choose any available mobile phone plan"
+          "action": "Explore main navigation",
+          "detail": "Identify and interact with the main navigation menu to find smartphone/mobile phone products"
         },
         {
-          "action": "Configure Options",
-          "detail": "Explore available configuration options (data, contract length, etc.)"
+          "action": "Navigate to phones section",
+          "detail": "Click through to reach a page showing smartphones with pricing"
         },
         {
-          "action": "Validate Form",
-          "detail": "Verify form responds to selections and shows updated information"
+          "action": "Document products found",
+          "detail": "List available phone brands and price ranges shown"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at and handle any cookie consent. Then find and click on the mobile plans section (look for 'Tarife', 'Handytarife', or 'Mobilfunk' in the navigation)",
-        "Browse the available mobile phone plans and select one to view its details",
-        "On the plan configuration page, describe what options are available (data amounts, contract lengths, add-ons) and try selecting different options to verify the form is interactive"
+        "Navigate to https://www.drei.at and wait for the page to fully load. Handle any cookie consent.",
+        "Examine the main navigation menu. Look for menu items related to phones, smartphones, mobile devices, or plans (may be labeled 'Handys', 'Smartphones', 'Handyfreiheit', 'Tarife', or similar). Click on the most relevant option to reveal any submenu.",
+        "Navigate to a page that displays smartphones available for purchase. This might require clicking through a submenu or category. The goal is to reach a product listing page showing phones with prices.",
+        "Describe the product listing page: What phone brands are shown (Apple, Samsung, etc.)? What is the price range? How are products organized? Take a snapshot as evidence."
       ],
       "passCriteria": [
-        "Plan selection is possible",
-        "Configuration options are interactive",
-        "Selections persist during configuration"
+        "Successfully navigated through menu structure",
+        "Reached a product listing page",
+        "Page displays smartphones with visible pricing",
+        "Agent documented the products found"
       ],
-      "notes": "Navigation labels are in German. 'Tarife' = rates/plans, 'Handytarife' = mobile plans, 'Vertrag' = contract."
+      "notes": "This test leverages the AI agent's ability to understand page context and adapt to menu label changes. The agent should find phones regardless of exact menu wording."
     },
     {
       "id": "TC-005",
-      "title": "End-to-End Shopping Cart Flow",
+      "title": "Add Product to Shopping Cart",
       "category": "E2E Workflow",
       "priority": "High",
-      "objective": "Complete a full product selection workflow without purchase. Tests the entire user journey from browsing to cart addition.",
-      "prerequisites": [
-        "Fresh or known session state",
-        "Cookie consent handled"
-      ],
+      "objective": "Complete an add-to-cart workflow for any available product. Tests e-commerce functionality and the AI agent's ability to handle dynamic product listings and varying UI flows.",
+      "prerequisites": ["Page fully loaded", "Cookie consent handled"],
       "steps": [
-        { "action": "Navigate", "detail": "Open https://www.drei.at" },
         {
-          "action": "Find Products",
-          "detail": "Navigate to devices/phones section via menu"
+          "action": "Navigate to site",
+          "detail": "Open https://www.drei.at"
         },
         {
-          "action": "Select Product",
-          "detail": "Choose any available smartphone"
+          "action": "Find any purchasable product",
+          "detail": "Locate any product that can be added to cart (phone, accessory, SIM card, etc.)"
         },
         {
-          "action": "Add to Cart",
-          "detail": "Click add to cart button on product page"
+          "action": "Complete add-to-cart flow",
+          "detail": "Handle any required selections (color, storage, plan) and add to cart"
         },
         {
-          "action": "View Cart",
-          "detail": "Open cart and verify the item appears with correct details"
+          "action": "Verify cart contents",
+          "detail": "Open cart and confirm the product was added with correct details"
         }
       ],
       "prompts": [
-        "Navigate to https://www.drei.at and handle any cookie consent banner",
-        "Find and navigate to the phones/devices section (look for 'Smartphones', 'Handys', 'Geräte' in the navigation)",
-        "Browse the available smartphones and select one to view its product details page",
-        "On the product page, find and click the 'Add to Cart' button (may be labeled 'In den Warenkorb', 'Kaufen', or similar)",
-        "Open the shopping cart (look for cart icon, 'Warenkorb') and verify the selected phone appears with its name and price"
+        "Navigate to https://www.drei.at and wait for the page to fully load. Handle any cookie consent.",
+        "Find any product that can be added to a shopping cart. This could be on the homepage carousel, a product listing page, or a product detail page. Look for buttons like 'In den Warenkorb', 'Kaufen', 'Bestellen', or cart/basket icons. Note the product name and price before proceeding.",
+        "Add the product to cart. If the product requires selecting options first (like color, storage size, or a plan), make any required selections before clicking the add-to-cart button. Handle any popups or confirmations that appear.",
+        "Open the shopping cart by clicking the cart icon in the header (look for a bag/cart icon, possibly with a counter). Verify the cart contains the product you added. Confirm the product name and price match what you selected. Take a snapshot as evidence."
       ],
       "passCriteria": [
-        "Product can be selected",
-        "Add to cart succeeds",
-        "Cart shows correct item",
-        "Price is displayed"
+        "Successfully found a purchasable product",
+        "Handled any required product configuration",
+        "Product was added to cart",
+        "Cart displays product with correct name and price"
       ],
-      "notes": "German labels: 'Warenkorb' = shopping cart, 'In den Warenkorb' = add to cart, 'Kaufen' = buy, 'Smartphones/Handys' = phones."
+      "notes": "This test demonstrates the AI agent's adaptability. The agent should handle whatever products are currently available and navigate through any required selection steps. German terms: 'In den Warenkorb'=Add to Cart, 'Warenkorb'=Cart, 'Kaufen'=Buy."
+    },
+    {
+      "id": "TC-006",
+      "title": "Responsive Design - Mobile Viewport",
+      "category": "Responsive",
+      "priority": "Medium",
+      "objective": "Verify the website displays correctly on mobile viewport sizes. Tests responsive design, mobile navigation patterns, and touch-friendly UI elements.",
+      "prerequisites": ["Page fully loaded", "Cookie consent handled"],
+      "steps": [
+        {
+          "action": "Navigate to site",
+          "detail": "Open https://www.drei.at"
+        },
+        {
+          "action": "Resize to mobile",
+          "detail": "Set viewport to 375x667 (iPhone SE size)"
+        },
+        {
+          "action": "Verify mobile layout",
+          "detail": "Confirm responsive changes: hamburger menu, stacked content, readable text"
+        },
+        {
+          "action": "Test mobile navigation",
+          "detail": "Open and interact with the mobile navigation menu"
+        },
+        {
+          "action": "Restore viewport",
+          "detail": "Reset viewport to desktop size"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at and wait for the page to fully load. Handle any cookie consent.",
+        "Resize the browser viewport to 375x667 pixels (mobile size). Wait for the page layout to adjust to the new size.",
+        "Examine the mobile layout and take a snapshot. Verify: 1) Is there a hamburger menu or mobile nav icon? 2) Does content stack vertically? 3) Is text readable without zooming? 4) Are there any horizontal scroll issues?",
+        "Find and click the mobile navigation trigger (hamburger icon, menu button, or similar). Verify the navigation menu opens and shows the main menu items. Can you navigate to different sections?",
+        "Resize the viewport back to desktop size (1280x720 or larger). Verify the desktop navigation returns. This ensures the site properly handles viewport changes."
+      ],
+      "passCriteria": [
+        "Page adapts to mobile viewport without breaking",
+        "Mobile navigation is accessible",
+        "Content is readable without horizontal scrolling",
+        "Site restores properly when viewport is enlarged"
+      ],
+      "notes": "Tests responsive breakpoints and CSS media queries. The agent should identify any mobile usability issues like tiny tap targets, overlapping elements, or broken layouts."
+    },
+    {
+      "id": "TC-007",
+      "title": "Footer Links and Legal Compliance",
+      "category": "Navigation",
+      "priority": "Low",
+      "objective": "Verify the footer contains required legal links and they function correctly. Tests legal compliance (GDPR, Impressum requirement) and basic link integrity.",
+      "prerequisites": ["Page fully loaded", "Cookie consent handled"],
+      "steps": [
+        {
+          "action": "Navigate to site",
+          "detail": "Open https://www.drei.at"
+        },
+        {
+          "action": "Scroll to footer",
+          "detail": "Scroll to the bottom of the page"
+        },
+        {
+          "action": "Audit footer links",
+          "detail": "Identify all links in the footer, especially legal/compliance links"
+        },
+        {
+          "action": "Test a legal link",
+          "detail": "Click on a legal information link and verify it works"
+        }
+      ],
+      "prompts": [
+        "Navigate to https://www.drei.at and wait for the page to fully load. Handle any cookie consent.",
+        "Scroll down to the very bottom of the page to view the complete footer section.",
+        "Examine the footer and list all the links you find. Specifically look for: 1) Legal info (Impressum, About Us, Company Info), 2) Privacy (Datenschutz, Privacy Policy), 3) Terms (AGB, Terms & Conditions), 4) Contact info. Take a snapshot of the footer.",
+        "Click on any legal/company information link (like Impressum, About, or Company Info). Verify the page loads and contains legitimate business information (company name, address, registration details). Report what information is displayed."
+      ],
+      "passCriteria": [
+        "Footer is accessible by scrolling",
+        "Footer contains legal/company information links",
+        "At least one legal link works and shows valid content",
+        "Agent documented what links are present"
+      ],
+      "notes": "Austrian/German law requires 'Impressum' (company details) on commercial websites. The agent should find equivalent links regardless of exact labeling. This also validates that important footer links aren't broken."
     }
   ]
 }

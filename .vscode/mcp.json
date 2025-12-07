@@ -6,7 +6,7 @@
         "-y",
         "@playwright/mcp@latest",
         "--browser=chrome",
-        "--viewport-size=1280x720",
+        "--viewport-size=1366x768",
         "--init-script=.vscode/focus-highlight.js"
       ]
     }

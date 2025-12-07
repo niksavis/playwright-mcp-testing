@@ -188,7 +188,7 @@ function renderTestDetails() {
       </div>
       
       <div class="section">
-        <div class="section-title">💬 Copilot Prompts</div>
+        <div class="section-title">💬 AI Agent Prompts</div>
         <div class="prompts-box">
           ${tc.prompts
             .map(
@@ -200,14 +200,9 @@ function renderTestDetails() {
             )
             .join("")}
         </div>
-        <div style="display: flex; flex-direction: column; align-items: center; margin-top: 16px;">
-          <button class="btn btn-copy-all btn-lg" onclick="copyAllPrompts()">
-            📋 Create Prompts for Copilot Agent
-          </button>
-          <p style="text-align: center; font-size: 14px; color: var(--text-muted); margin-top: 8px;">
-            Paste directly into GitHub Copilot Chat (Agent Mode)
-          </p>
-        </div>
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 8px; text-align: center;">
+          Click any prompt to copy individually
+        </p>
       </div>
       
       <div class="section">
@@ -248,6 +243,30 @@ function renderTestDetails() {
       </div>`
           : ""
       }
+      
+      <div class="section">
+        <div class="section-title">🤖 Run with AI Agent</div>
+        <div class="objective-box" style="background: rgba(99, 102, 241, 0.08); border-color: rgba(99, 102, 241, 0.3);">
+          <p style="margin: 0 0 12px 0; font-size: 14px;">
+            Generate a comprehensive prompt that combines all test information into a single, executable instruction for an AI agent:
+          </p>
+          <ul style="margin: 0 0 16px 0; padding-left: 20px; font-size: 13px; color: var(--text-muted);">
+            <li>Test objective and metadata</li>
+            <li>Prerequisites and notes</li>
+            <li>All steps with detailed prompts</li>
+            <li>Pass criteria for validation</li>
+            <li>Test executor API integration code</li>
+          </ul>
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <button class="btn btn-copy-all btn-lg" onclick="copyAllPrompts()" style="background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);">
+              🤖 Create Prompt for AI Agent
+            </button>
+            <p style="text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 8px;">
+              Copies to clipboard → Paste into GitHub Copilot, Claude, or any AI assistant
+            </p>
+          </div>
+        </div>
+      </div>
       
       ${
         result.executionData || result.notes
@@ -449,66 +468,92 @@ function copyPrompt(text) {
 function copyAllPrompts() {
   if (selectedTestIndex < 0) return;
   const tc = testCases[selectedTestIndex];
+  const testUrl = testCasesData?.meta?.exampleSite || "https://example.com";
 
   // Build a complete executable prompt using page.request API (CORS-safe)
-  const fullPrompt = `Execute test ${
-    tc.id
-  } using test-executor API and MCP Playwright browser actions.
+  const fullPrompt = `Execute test ${tc.id}: "${
+    tc.title
+  }" using test-executor API and MCP Playwright browser actions.
 
-**CRITICAL:** Use \`page.request.post()\` for test-executor API (NOT TestExecutor helper - CORS issue!):
+## Test Overview
+- **ID:** ${tc.id}
+- **Title:** ${tc.title}
+- **Category:** ${tc.category}
+- **Priority:** ${tc.priority}
+- **Objective:** ${tc.objective}
+- **Test URL:** ${testUrl}
+- **Total Steps:** ${tc.steps.length}
 
+${
+  tc.prerequisites?.length
+    ? `## Prerequisites\n${tc.prerequisites.map((p) => `- ${p}`).join("\n")}\n`
+    : ""
+}
+## Pass Criteria
+${tc.passCriteria.map((c) => `✓ ${c}`).join("\n")}
+
+${tc.notes ? `## Notes\n${tc.notes}\n` : ""}
+---
+
+## Step-by-Step Execution
+
+**CRITICAL:** Use \`page.request.post()\` for test-executor API calls (bypasses CORS).
+
+### Initialize Test
 \`\`\`javascript
-// Step-by-step execution pattern:
+// Navigate to test URL first
+await mcp_pw-mcp-testin_browser_navigate({ url: "${testUrl}" });
 
-// Navigate to test URL first (replace with actual test URL)
-await mcp_pw-mcp-testin_browser_navigate({ url: "https://example.com" });
-
-// Start test and begin first step
+// Start test tracking
 await mcp_pw-mcp-testin_browser_run_code({
   code: \`
     await page.request.post('http://localhost:3000/api/test-executor', {
       data: { action: 'start', testId: '${tc.id}' }
     });
-    
+  \`
+});
+\`\`\`
+
+${tc.steps
+  .map(
+    (step, idx) => `### Step ${idx + 1}: ${step.action}
+**Detail:** ${step.detail}
+
+**What to do:**
+> ${tc.prompts[idx] || step.detail}
+
+\`\`\`javascript
+// Begin step ${idx + 1}
+await mcp_pw-mcp-testin_browser_run_code({
+  code: \`
     await page.request.post('http://localhost:3000/api/test-executor', {
-      data: { action: 'beginStep', testId: '${
-        tc.id
-      }', stepNum: 1, description: '${tc.steps[0]?.action || "Step 1"}' }
+      data: { action: 'beginStep', testId: '${tc.id}', stepNum: ${
+      idx + 1
+    }, description: '${step.action.replace(/'/g, "\\'")}' }
     });
   \`
 });
 
-${tc.steps
-  .map(
-    (step, idx) => `
-// Step ${idx + 1}: ${step.action}
-// Execute MCP action: ${tc.prompts[idx] || step.detail}
-// (Use MCP browser actions: navigate, click, type, snapshot, run_code, etc.)
+// >>> EXECUTE: Use MCP browser actions (navigate, click, type, snapshot, run_code) <<<
+// >>> Follow the prompt above to complete this step <<<
 
-// Complete step ${idx + 1}${idx < tc.steps.length - 1 ? " and begin next" : ""}
+// Complete step ${idx + 1}
 await mcp_pw-mcp-testin_browser_run_code({
   code: \`
     await page.request.post('http://localhost:3000/api/test-executor', {
       data: { action: 'completeStep', testId: '${tc.id}', stepNum: ${
       idx + 1
-    }, notes: '${step.action} completed' }
+    }, notes: 'Completed: ${step.action.replace(/'/g, "\\'")}' }
     });
-    ${
-      idx < tc.steps.length - 1
-        ? `
-    await page.request.post('http://localhost:3000/api/test-executor', {
-      data: { action: 'beginStep', testId: '${tc.id}', stepNum: ${
-            idx + 2
-          }, description: '${tc.steps[idx + 1]?.action || "Next step"}' }
-    });`
-        : ""
-    }
   \`
-});`
+});
+\`\`\`
+`
   )
   .join("\n")}
-
-// Final: Mark test as passed
+### Finalize Test
+\`\`\`javascript
+// Mark test as PASSED (or use 'fail' action if test failed)
 await mcp_pw-mcp-testin_browser_run_code({
   code: \`
     await page.request.post('http://localhost:3000/api/test-executor', {
@@ -516,33 +561,25 @@ await mcp_pw-mcp-testin_browser_run_code({
         action: 'pass', 
         testId: '${tc.id}', 
         stepNum: ${tc.steps.length}, 
-        summary: '${tc.title} completed', 
-        data: { /* add metrics here */ } 
+        summary: '${tc.title.replace(/'/g, "\\'")} completed successfully', 
+        data: { /* add any metrics collected during test */ } 
       }
     });
   \`
 });
 \`\`\`
 
-**Test Details:**
-- **ID:** ${tc.id}
-- **Title:** ${tc.title}
-- **Objective:** ${tc.objective}
-- **Steps:** ${tc.steps.length}
+---
 
-**Pass Criteria:**
-${tc.passCriteria.map((c) => `✓ ${c}`).join("\n")}
+## Critical Rules
+1. **NEVER use run_in_terminal** - No terminal commands!
+2. **Use page.request.post()** for API calls (NOT browser fetch - CORS!)
+3. **For loops/repetitive actions:** Use \`mcp_pw-mcp-testin_browser_run_code\`
+4. **Pattern:** beginStep → MCP actions → completeStep (sequential)
+5. **Screenshots:** Save to \`.playwright-mcp/\` directory only
+6. **Use MCP actions:** navigate, click, snapshot, type, hover, run_code, etc.
 
-**Critical Instructions:**
-1. **NEVER use run_in_terminal** - No terminal commands allowed!
-2. **Use page.request.post() for API calls** - NOT TestExecutor helper (CORS issue!)
-3. **For loops:** Use \`mcp_pw-mcp-testin_browser_run_code\` with Playwright code
-4. **Pattern:** API beginStep → MCP actions → API completeStep
-5. **Use ONLY MCP browser actions:** navigate, click, snapshot, type, run_code, etc.
-6. **Screenshots:** Save to .playwright-mcp/ directory only
-7. **Sequential:** Complete each step fully before moving to next
-
-**Example for repetitive actions (Tab loop):**
+## Example: Repetitive Tab Key Presses
 \`\`\`javascript
 await mcp_pw-mcp-testin_browser_run_code({
   code: \`
@@ -552,21 +589,19 @@ await mcp_pw-mcp-testin_browser_run_code({
       await page.waitForTimeout(200);
       tabCount++;
       const focused = await page.evaluate(() => 
-        document.activeElement?.placeholder
+        document.activeElement?.placeholder || document.activeElement?.tagName
       );
-      if (focused?.includes('Search')) break;
+      if (focused?.toLowerCase().includes('search') || focused?.toLowerCase().includes('such')) break;
     }
-    console.log('Total tabs:', tabCount);
+    console.log('Tab presses to reach target:', tabCount);
   \`
 });
-\`\`\`
-
-${tc.notes ? `\n**Notes:** ${tc.notes}` : ""}`;
+\`\`\``;
 
   navigator.clipboard.writeText(fullPrompt).then(() => {
     showToast("Test prompt copied! Paste in Copilot Agent Chat", "success");
     addLog(
-      `Copied executable prompt for ${tc.id} using test-executor.js`,
+      `Copied full executable prompt for ${tc.id} (${tc.steps.length} steps)`,
       "action"
     );
   });
